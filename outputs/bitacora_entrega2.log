@@ -1,0 +1,408 @@
+------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  D:/Pobreza_Cusco/outputs/bitacora_entrega2.log
+  log type:  text
+ opened on:  29 Dec 2026, 17:30:23
+
+. 
+. *--------------------------------------------------------------
+. * PASO 1. DEFLACTOR OFICIAL DEL INEI PARA CUSCO
+. *--------------------------------------------------------------
+. global defl "$raw/1031-Modulo34/ConstVarGasto-Metodologia actualizada_2025/Gasto2025/Bases"
+
+. use "$defl/deflactores_base2025_new.dta", clear
+
+. describe
+
+Contains data from D:/Pobreza_Cusco/datos_raw/1031-Modulo34/ConstVarGasto-Metodologia actualizada_2025/Gasto
+> 2025/Bases/deflactores_base2025_new.dta
+  obs:           600                          
+ vars:            11                          22 Jan 2026 12:41
+------------------------------------------------------------------------------------------------------------
+              storage   display    value
+variable name   type    format     label      variable label
+------------------------------------------------------------------------------------------------------------
+dpto            float   %9.0g                 
+i00             float   %9.0g                 
+i01             float   %9.0g                 
+i02             float   %9.0g                 
+i03             float   %9.0g                 
+i04             float   %9.0g                 
+i05             float   %9.0g                 
+i06             float   %9.0g                 
+i07             float   %9.0g                 
+i08             float   %9.0g                 
+aniorec         float   %9.0g                 
+------------------------------------------------------------------------------------------------------------
+Sorted by: aniorec  dpto
+
+. 
+. * Solo Cusco (dpto = 8) y los dos años del estudio
+. keep if dpto == 8 & inlist(aniorec, 2019, 2025)
+(598 observations deleted)
+
+. list dpto aniorec i00
+
+     +---------------------------+
+     | dpto   aniorec        i00 |
+     |---------------------------|
+  1. |    8      2019   .7931831 |
+  2. |    8      2025          1 |
+     +---------------------------+
+
+. 
+. gen anio = aniorec
+
+. keep anio i00
+
+. label variable i00 "Deflactor temporal INEI, Cusco (base 2025 = 1)"
+
+. save "$clean/deflactor_cusco.dta", replace
+file D:/Pobreza_Cusco/datos_clean/deflactor_cusco.dta saved
+
+. 
+. *--------------------------------------------------------------
+. * PASO 2. GASTO PER CÁPITA REAL (soles de 2025)
+. *--------------------------------------------------------------
+. use "$clean/base_final_cusco.dta", clear
+(ENAHO 2019 y 2025 - Hogares del Cusco - base depurada)
+
+. merge m:1 anio using "$clean/deflactor_cusco.dta"
+(note: variable anio was int, now float to accommodate using data's values)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             2,499  (_merge==3)
+    -----------------------------------------
+
+. tab _merge
+
+                 _merge |      Freq.     Percent        Cum.
+------------------------+-----------------------------------
+            matched (3) |      2,499      100.00      100.00
+------------------------+-----------------------------------
+                  Total |      2,499      100.00
+
+. assert _merge == 3
+
+. drop _merge
+
+. 
+. gen gasto_pc_real = gasto_pc / i00
+
+. label variable gasto_pc_real "Gasto per cápita mensual real (soles de 2025)"
+
+. gen log_gasto_pc_real = ln(gasto_pc_real)
+
+. label variable log_gasto_pc_real "Logaritmo del gasto per cápita real"
+
+. 
+. * Pobreza extrema (indicador adicional)
+. gen pobre_ext = (pobreza == 1) if !missing(pobreza)
+
+. label variable pobre_ext "Hogar en pobreza extrema"
+
+. 
+. save "$clean/base_unidad2.dta", replace
+file D:/Pobreza_Cusco/datos_clean/base_unidad2.dta saved
+
+. 
+. *--------------------------------------------------------------
+. * PASO 3. INDICADORES PONDERADOS
+. *--------------------------------------------------------------
+. svyset psu [pweight = factor07], strata(estrato_anio) singleunit(centered)
+
+      pweight: factor07
+          VCE: linearized
+  Single unit: centered
+     Strata 1: estrato_anio
+         SU 1: psu
+        FPC 1: <zero>
+
+. 
+. * 3a. Pobreza en HOGARES (% de hogares)
+. svy: mean pobre pobre_ext, over(anio)
+(running mean on estimation sample)
+
+Survey: Mean estimation
+
+Number of strata =      12            Number of obs   =      2,499
+Number of PSUs   =     378            Population size = 888,345.25
+                                      Design df       =        366
+
+------------------------------------------------------------------
+                 |             Linearized
+                 |       Mean   Std. Err.     [95% Conf. Interval]
+-----------------+------------------------------------------------
+    c.pobre@anio |
+           2019  |   .1770948   .0153431      .1469231    .2072665
+           2025  |    .149762   .0135254      .1231647    .1763594
+                 |
+c.pobre_ext@anio |
+           2019  |   .0241924   .0069943      .0104384    .0379464
+           2025  |   .0177414   .0047622      .0083767     .027106
+------------------------------------------------------------------
+
+. 
+. * 3b. Pobreza en PERSONAS (comparable con la cifra oficial del INEI)
+. svyset psu [pweight = facpob], strata(estrato_anio) singleunit(centered)
+
+      pweight: facpob
+          VCE: linearized
+  Single unit: centered
+     Strata 1: estrato_anio
+         SU 1: psu
+        FPC 1: <zero>
+
+. svy: mean pobre pobre_ext, over(anio)
+(running mean on estimation sample)
+
+Survey: Mean estimation
+
+Number of strata =      12            Number of obs   =      2,499
+Number of PSUs   =     378            Population size =  2,768,445
+                                      Design df       =        366
+
+------------------------------------------------------------------
+                 |             Linearized
+                 |       Mean   Std. Err.     [95% Conf. Interval]
+-----------------+------------------------------------------------
+    c.pobre@anio |
+           2019  |   .2300051    .018299      .1940208    .2659895
+           2025  |   .1877648    .017859      .1526456    .2228839
+                 |
+c.pobre_ext@anio |
+           2019  |   .0363491   .0100005      .0166835    .0560147
+           2025  |   .0255977   .0075369      .0107766    .0404188
+------------------------------------------------------------------
+
+. svyset psu [pweight = factor07], strata(estrato_anio) singleunit(centered)
+
+      pweight: factor07
+          VCE: linearized
+  Single unit: centered
+     Strata 1: estrato_anio
+         SU 1: psu
+        FPC 1: <zero>
+
+. 
+. * 3c. Pobreza por área (urbano / rural) y año
+. svy: mean pobre, over(anio rural)
+(running mean on estimation sample)
+
+Survey: Mean estimation
+
+Number of strata =      12              Number of obs   =      2,499
+Number of PSUs   =     378              Population size = 888,345.25
+                                        Design df       =        366
+
+--------------------------------------------------------------------
+                   |             Linearized
+                   |       Mean   Std. Err.     [95% Conf. Interval]
+-------------------+------------------------------------------------
+c.pobre@anio#rural |
+      2019#Urbano  |   .1233523   .0207837      .0824818    .1642228
+       2019#Rural  |   .2509634   .0234485      .2048527     .297074
+      2025#Urbano  |   .1248618   .0175779      .0902954    .1594281
+       2025#Rural  |   .1900768   .0208535      .1490691    .2310845
+--------------------------------------------------------------------
+
+. 
+. * 3d. Gasto per cápita nominal y real: media y percentiles ponderados
+. tabstat gasto_pc gasto_pc_real [aw = factor07], by(anio) ///
+>         stat(mean p10 p25 p50 p75 p90) format(%9.1f)
+
+Summary statistics: mean, p10, p25, p50, p75, p90
+  by categories of: anio (Año de la encuesta)
+
+    anio |  gasto_pc  gasto_~l
+---------+--------------------
+    2019 |     604.3     761.9
+         |     238.8     301.0
+         |     317.6     400.4
+         |     461.5     581.8
+         |     703.2     886.5
+         |    1155.6    1456.9
+---------+--------------------
+    2025 |     757.3     757.3
+         |     337.7     337.7
+         |     447.9     447.9
+         |     628.9     628.9
+         |     886.2     886.2
+         |    1296.1    1296.1
+---------+--------------------
+   Total |     688.3     759.4
+         |     277.2     320.3
+         |     374.7     429.3
+         |     549.4     605.2
+         |     806.4     886.2
+         |    1256.0    1356.7
+------------------------------
+
+. 
+. * 3e. Variación porcentual 2019-2025 del gasto (nominal y real)
+. foreach v in gasto_pc gasto_pc_real {
+  2.     quietly summarize `v' [aw = factor07] if anio == 2019
+  3.     local m19 = r(mean)
+  4.     quietly summarize `v' [aw = factor07] if anio == 2025
+  5.     local m25 = r(mean)
+  6.     display "`v':  2019 = " %8.1f `m19' "   2025 = " %8.1f `m25' ///
+>             "   variación = " %6.1f 100*(`m25'/`m19' - 1) " %"
+  7. }
+gasto_pc:  2019 =    604.3   2025 =    757.3   variación =   25.3 %
+gasto_pc_real:  2019 =    761.9   2025 =    757.3   variación =   -0.6 %
+
+. 
+. * 3f. Participaciones: composición de los hogares por área y educación del jefe
+. svy: proportion rural, over(anio)
+(running proportion on estimation sample)
+
+Survey: Proportion estimation
+
+Number of strata =      12        Number of obs   =      2,499
+Number of PSUs   =     378        Population size = 888,345.25
+                                  Design df       =        366
+
+--------------------------------------------------------------
+             |             Linearized            Logit
+             | Proportion   Std. Err.     [95% Conf. Interval]
+-------------+------------------------------------------------
+  rural@anio |
+Urbano 2019  |   .5788571   .0147526      .5496067    .6075642
+Urbano 2025  |   .6181825   .0139399      .5904204    .6451938
+ Rural 2019  |   .4211429   .0147526      .3924358    .4503933
+ Rural 2025  |   .3818175   .0139399      .3548062    .4095796
+--------------------------------------------------------------
+
+. svy: proportion educ_jefe, over(anio)
+(running proportion on estimation sample)
+
+Survey: Proportion estimation
+
+Number of strata =      12                     Number of obs   =      2,498
+Number of PSUs   =     378                     Population size = 887,461.87
+                                               Design df       =        366
+
+---------------------------------------------------------------------------
+                          |             Linearized            Logit
+                          | Proportion   Std. Err.     [95% Conf. Interval]
+--------------------------+------------------------------------------------
+           educ_jefe@anio |
+Sin nivel o inicial 2019  |   .0894947   .0093956      .0726578    .1097715
+Sin nivel o inicial 2025  |   .1132307   .0103884      .0943528    .1353214
+           Primaria 2019  |    .375948    .016419      .3442517    .4087435
+           Primaria 2025  |   .3231715   .0157268      .2930486    .3548367
+         Secundaria 2019  |   .3264993   .0188646      .2905405    .3646214
+         Secundaria 2025  |   .3693486    .017383      .3358675    .4041363
+           Superior 2019  |    .208058   .0172603       .176148    .2440362
+           Superior 2025  |   .1942492   .0135902       .168909    .2223738
+---------------------------------------------------------------------------
+
+. 
+. 
+. *--------------------------------------------------------------
+. * PASO 4. DESIGUALDAD: COEFICIENTE DE GINI (gasto per cápita real)
+. *--------------------------------------------------------------
+. * Se pondera por PERSONAS (facpob): la desigualdad se mide entre personas
+. capture which ineqdeco
+
+. if _rc ssc install ineqdeco
+
+. 
+. foreach a in 2019 2025 {
+  2.     display _newline "================ Año `a' ================"
+  3.     ineqdeco gasto_pc_real [aw = facpob] if anio == `a'
+  4.     local gini`a' = r(gini)
+  5. }
+
+================ Año 2019 ================
+ 
+Percentile ratios
+
+----------------------------------------------------------
+  All obs |    p90/p10     p90/p50     p10/p50     p75/p25
+----------+-----------------------------------------------
+          |      4.616       2.337       0.506       2.169
+----------------------------------------------------------
+  
+Generalized Entropy indices GE(a), where a = income difference
+ sensitivity parameter, and Gini coefficient
+
+----------------------------------------------------------------------
+  All obs |     GE(-1)       GE(0)       GE(1)       GE(2)        Gini
+----------+-----------------------------------------------------------
+          |    0.21510     0.19433     0.21011     0.27919     0.34694
+----------------------------------------------------------------------
+   
+Atkinson indices, A(e), where e > 0 is the inequality aversion parameter
+
+----------------------------------------------
+  All obs |     A(0.5)        A(1)        A(2)
+----------+-----------------------------------
+          |    0.09624     0.17661     0.30079
+----------------------------------------------
+
+================ Año 2025 ================
+ 
+Percentile ratios
+
+----------------------------------------------------------
+  All obs |    p90/p10     p90/p50     p10/p50     p75/p25
+----------+-----------------------------------------------
+          |      3.740       2.041       0.546       1.911
+----------------------------------------------------------
+  
+Generalized Entropy indices GE(a), where a = income difference
+ sensitivity parameter, and Gini coefficient
+
+----------------------------------------------------------------------
+  All obs |     GE(-1)       GE(0)       GE(1)       GE(2)        Gini
+----------+-----------------------------------------------------------
+          |    0.15994     0.14501     0.15431     0.19598     0.29771
+----------------------------------------------------------------------
+   
+Atkinson indices, A(e), where e > 0 is the inequality aversion parameter
+
+----------------------------------------------
+  All obs |     A(0.5)        A(1)        A(2)
+----------+-----------------------------------
+          |    0.07194     0.13499     0.24235
+----------------------------------------------
+
+. display _newline "Gini 2019 = " %5.3f `gini2019' "   Gini 2025 = " %5.3f `gini2025' ///
+>         "   cambio = " %6.3f (`gini2025' - `gini2019')
+
+Gini 2019 = 0.347   Gini 2025 = 0.298   cambio = -0.049
+
+. 
+. *--------------------------------------------------------------
+. * PASO 5. VERIFICACIÓN: ¿la Sumaria 2025 trae otro factor de expansión?
+. *--------------------------------------------------------------
+. preserve
+
+. use "$raw/1031-Modulo34/sumaria-2025.dta", clear
+
+. lookfor factor
+
+              storage   display    value
+variable name   type    format     label      variable label
+------------------------------------------------------------------------------------------------------------
+factor07        double  %10.0g                Factor de expansión anual. Proyecciones cpv-2007
+
+. lookfor expansi
+
+              storage   display    value
+variable name   type    format     label      variable label
+------------------------------------------------------------------------------------------------------------
+factor07        double  %10.0g                Factor de expansión anual. Proyecciones cpv-2007
+
+. restore
+
+. 
+. log close
+      name:  <unnamed>
+       log:  D:/Pobreza_Cusco/outputs/bitacora_entrega2.log
+  log type:  text
+ closed on:  29 Dec 2026, 17:30:23
+------------------------------------------------------------------------------------------------------------

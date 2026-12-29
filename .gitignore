@@ -1,0 +1,22 @@
+# Microdatos del INEI: son pesados (GitHub no acepta archivos de más de 100 MB)
+# y se descargan del portal oficial. Ver datos_raw/LEEME.md
+datos_raw/*
+!datos_raw/LEEME.md
+
+# Bases generadas por el código: se recrean al ejecutar scripts/00_master.do
+datos_clean/*
+!datos_clean/.gitkeep
+!datos_clean/diccionario_variables.xlsx
+
+# Archivos temporales de Stata, Office y del sistema
+*.tmp
+*.gph
+*.stswp
+~$*
+bak.stunicode/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Gráfico intermedio que genera dyndoc (ya va incrustado en informe_final.html)
+reportes/fig11_comparacion_bcrp.png

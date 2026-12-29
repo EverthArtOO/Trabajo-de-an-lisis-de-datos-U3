@@ -1,0 +1,998 @@
+------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  D:/Pobreza_Cusco/outputs/bitacora_entrega1.log
+  log type:  text
+ opened on:  29 Dec 2026, 17:30:22
+
+. 
+. *--------------------------------------------------------------
+. * PASO 1. CODIFICACIÓN UTF-8 (solo 2019)
+. *--------------------------------------------------------------
+. * Las bases 2019 vienen en Latin-1 (tildes mal leídas).
+. * Las de 2025 ya vienen en UTF-8, no necesitan corrección.
+. clear
+
+. cd "$raw/687-Modulo34"
+D:\Pobreza_Cusco\datos_raw\687-Modulo34
+
+. unicode encoding set "latin1"
+  (default encoding now latin1)
+
+. unicode translate "sumaria-2019.dta"
+  (using latin1 encoding)
+
+  File summary (before starting):
+        1  file(s) specified
+        1  file(s) already translated        in previous runs
+        0  file(s) to be examined ...
+  (nothing to do)
+
+. 
+. cd "$raw/687-Modulo03"
+D:\Pobreza_Cusco\datos_raw\687-Modulo03
+
+. unicode encoding set "latin1"
+  (default encoding now latin1)
+
+. unicode translate "enaho01a-2019-300.dta"
+  (using latin1 encoding)
+
+  File summary (before starting):
+        1  file(s) specified
+        1  file(s) already translated        in previous runs
+        0  file(s) to be examined ...
+  (nothing to do)
+
+. 
+. cd "$root"
+D:\Pobreza_Cusco
+
+. 
+. * Comprobación: las etiquetas deben verse con tildes
+. use "$raw/687-Modulo34/sumaria-2019.dta", clear
+
+. describe conglome ubigeo factor07
+
+              storage   display    value
+variable name   type    format     label      variable label
+------------------------------------------------------------------------------------------------------------
+conglome        str6    %6s                   número de conglomerado
+ubigeo          str6    %6s                   ubicación geográfica
+factor07        float   %9.0g                 factor de expansión anual proyecciones cpv-2007
+
+. 
+. *--------------------------------------------------------------
+. * PASO 2. SUMARIA 2019: FILTRO CUSCO Y DUPLICADOS
+. *--------------------------------------------------------------
+. use "$raw/687-Modulo34/sumaria-2019.dta", clear
+
+. display "Hogares en el Perú 2019: " _N
+Hogares en el Perú 2019: 34565
+
+. 
+. * Cusco: ubigeo empieza con "08"
+. keep if substr(ubigeo, 1, 2) == "08"
+(33,287 observations deleted)
+
+. display "Hogares en Cusco 2019: " _N
+Hogares en Cusco 2019: 1278
+
+. 
+. * Duplicados: cada hogar debe aparecer una sola vez
+. duplicates report conglome vivienda hogar
+
+Duplicates in terms of conglome vivienda hogar
+
+--------------------------------------
+   copies | observations       surplus
+----------+---------------------------
+        1 |         1278             0
+--------------------------------------
+
+. isid conglome vivienda hogar
+
+. 
+. * Variable del año (para unir 2019 y 2025 después)
+. gen anio = 2019
+
+. 
+. save "$clean/sumaria_cusco_2019.dta", replace
+file D:/Pobreza_Cusco/datos_clean/sumaria_cusco_2019.dta saved
+
+. 
+. *--------------------------------------------------------------
+. * PASO 3. SUMARIA 2025: FILTRO CUSCO Y DUPLICADOS
+. *--------------------------------------------------------------
+. use "$raw/1031-Modulo34/sumaria-2025.dta", clear
+
+. display "Hogares en el Perú 2025: " _N
+Hogares en el Perú 2025: 33702
+
+. 
+. * Cusco: ubigeo empieza con "08"
+. keep if substr(ubigeo, 1, 2) == "08"
+(32,481 observations deleted)
+
+. display "Hogares en Cusco 2025: " _N
+Hogares en Cusco 2025: 1221
+
+. 
+. * Duplicados: cada hogar debe aparecer una sola vez
+. duplicates report conglome vivienda hogar
+
+Duplicates in terms of conglome vivienda hogar
+
+--------------------------------------
+   copies | observations       surplus
+----------+---------------------------
+        1 |         1221             0
+--------------------------------------
+
+. isid conglome vivienda hogar
+
+. 
+. * Variable del año
+. gen anio = 2025
+
+. 
+. save "$clean/sumaria_cusco_2025.dta", replace
+file D:/Pobreza_Cusco/datos_clean/sumaria_cusco_2025.dta saved
+
+. 
+. *--------------------------------------------------------------
+. * PASO 4. EDUCACIÓN DEL JEFE DE HOGAR (2019 y 2025)
+. *--------------------------------------------------------------
+. * La base de educación tiene una fila por PERSONA.
+. * Nos quedamos solo con el jefe de hogar (p203 == 1),
+. * así queda una fila por HOGAR, igual que la Sumaria.
+. 
+. *--- 4a. Año 2019 ---
+. use "$raw/687-Modulo03/enaho01a-2019-300.dta", clear
+
+. display "Personas 2019: " _N
+Personas 2019: 116590
+
+. keep if p203 == 1
+(82,025 observations deleted)
+
+. display "Jefes de hogar 2019: " _N
+Jefes de hogar 2019: 34565
+
+. count if missing(p301a)
+  2
+
+. display "Jefes sin dato de educación 2019: " r(N)
+Jefes sin dato de educación 2019: 2
+
+. 
+. * Agrupar el nivel educativo en 4 categorías ordenadas
+. * (básica especial, código 12, se agrupa con primaria)
+. recode p301a (1 2   = 1 "Sin nivel o inicial") ///
+>              (3 4 12 = 2 "Primaria")           ///
+>              (5 6   = 3 "Secundaria")          ///
+>              (7/11  = 4 "Superior"), generate(educ_jefe)
+(32249 differences between p301a and educ_jefe)
+
+. label variable educ_jefe "Nivel educativo del jefe de hogar"
+
+. 
+. * Verificación: cada código original debe caer en su grupo
+. tab p301a educ_jefe, missing
+
+   ¿cuál es el último |
+       año o grado de |
+ estudios y nivel que |           Nivel educativo del jefe de hogar
+      aprobó? - nivel | Sin nivel   Primaria  Secundari   Superior          . |     Total
+----------------------+-------------------------------------------------------+----------
+            sin nivel |     2,314          0          0          0          0 |     2,314 
+    educación inicial |         9          0          0          0          0 |         9 
+  primaria incompleta |         0      6,273          0          0          0 |     6,273 
+    primaria completa |         0      5,674          0          0          0 |     5,674 
+secundaria incompleta |         0          0      4,149          0          0 |     4,149 
+  secundaria completa |         0          0      8,100          0          0 |     8,100 
+superior no universit |         0          0          0        983          0 |       983 
+superior no universit |         0          0          0      2,758          0 |     2,758 
+superior universitari |         0          0          0      1,042          0 |     1,042 
+superior universitari |         0          0          0      2,532          0 |     2,532 
+   maestria/doctorado |         0          0          0        729          0 |       729 
+                    . |         0          0          0          0          2 |         2 
+----------------------+-------------------------------------------------------+----------
+                Total |     2,323     11,947     12,249      8,044          2 |    34,565 
+
+. 
+. keep conglome vivienda hogar educ_jefe
+
+. isid conglome vivienda hogar
+
+. save "$clean/educ_jefe_2019.dta", replace
+file D:/Pobreza_Cusco/datos_clean/educ_jefe_2019.dta saved
+
+. 
+. *--- 4b. Año 2025 ---
+. use "$raw/1031-Modulo03/enaho01a-2025-300.dta", clear
+
+. display "Personas 2025: " _N
+Personas 2025: 104446
+
+. keep if p203 == 1
+(70,744 observations deleted)
+
+. display "Jefes de hogar 2025: " _N
+Jefes de hogar 2025: 33702
+
+. count if missing(p301a)
+  12
+
+. display "Jefes sin dato de educación 2025: " r(N)
+Jefes sin dato de educación 2025: 12
+
+. 
+. recode p301a (1 2   = 1 "Sin nivel o inicial") ///
+>              (3 4 12 = 2 "Primaria")           ///
+>              (5 6   = 3 "Secundaria")          ///
+>              (7/11  = 4 "Superior"), generate(educ_jefe)
+(31742 differences between p301a and educ_jefe)
+
+. label variable educ_jefe "Nivel educativo del jefe de hogar"
+
+. 
+. tab p301a educ_jefe, missing
+
+    Cual es el ultimo |
+       año o grado de |
+ estudios y nivel que |           Nivel educativo del jefe de hogar
+         aprobo Nivel | Sin nivel   Primaria  Secundari   Superior          . |     Total
+----------------------+-------------------------------------------------------+----------
+            Sin nivel |     1,948          0          0          0          0 |     1,948 
+    Educacion inicial |        20          0          0          0          0 |        20 
+  Primaria incompleta |         0      5,338          0          0          0 |     5,338 
+    Primaria completa |         0      4,959          0          0          0 |     4,959 
+Secundaria incompleta |         0          0      3,914          0          0 |     3,914 
+  Secundaria completa |         0          0      8,989          0          0 |     8,989 
+Superior no univ. Inc |         0          0          0      1,105          0 |     1,105 
+Superior no univ. com |         0          0          0      3,076          0 |     3,076 
+Superior univ. incomp |         0          0          0      1,001          0 |     1,001 
+Superior univ. comple |         0          0          0      2,571          0 |     2,571 
+ Maestria / Doctorado |         0          0          0        766          0 |       766 
+      Basica especial |         0          3          0          0          0 |         3 
+                    . |         0          0          0          0         12 |        12 
+----------------------+-------------------------------------------------------+----------
+                Total |     1,968     10,300     12,903      8,519         12 |    33,702 
+
+. 
+. keep conglome vivienda hogar educ_jefe
+
+. isid conglome vivienda hogar
+
+. save "$clean/educ_jefe_2025.dta", replace
+file D:/Pobreza_Cusco/datos_clean/educ_jefe_2025.dta saved
+
+. 
+. 
+. *--------------------------------------------------------------
+. * PASO 5. FUSIÓN HORIZONTAL (merge) Y VERTICAL (append)
+. *--------------------------------------------------------------
+. * Variables que usará el estudio
+. local vars conglome vivienda hogar ubigeo estrato factor07 ///
+>            pobreza mieperho percepho gashog2d anio educ_jefe
+
+. 
+. *--- 5a. Hogares de Cusco 2019 + educación del jefe ---
+. use "$clean/sumaria_cusco_2019.dta", clear
+
+. merge 1:1 conglome vivienda hogar using "$clean/educ_jefe_2019.dta", ///
+>       keep(master match)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             1,278  (_merge==3)
+    -----------------------------------------
+
+. tab _merge
+
+                 _merge |      Freq.     Percent        Cum.
+------------------------+-----------------------------------
+            matched (3) |      1,278      100.00      100.00
+------------------------+-----------------------------------
+                  Total |      1,278      100.00
+
+. drop _merge
+
+. keep `vars'
+
+. save "$clean/hogares_cusco_2019.dta", replace
+file D:/Pobreza_Cusco/datos_clean/hogares_cusco_2019.dta saved
+
+. 
+. *--- 5b. Hogares de Cusco 2025 + educación del jefe ---
+. use "$clean/sumaria_cusco_2025.dta", clear
+
+. merge 1:1 conglome vivienda hogar using "$clean/educ_jefe_2025.dta", ///
+>       keep(master match)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             1,221  (_merge==3)
+    -----------------------------------------
+
+. tab _merge
+
+                 _merge |      Freq.     Percent        Cum.
+------------------------+-----------------------------------
+            matched (3) |      1,221      100.00      100.00
+------------------------+-----------------------------------
+                  Total |      1,221      100.00
+
+. drop _merge
+
+. keep `vars'
+
+. save "$clean/hogares_cusco_2025.dta", replace
+file D:/Pobreza_Cusco/datos_clean/hogares_cusco_2025.dta saved
+
+. 
+. *--- 5c. Unir los dos años (una base debajo de la otra) ---
+. use "$clean/hogares_cusco_2019.dta", clear
+
+. append using "$clean/hogares_cusco_2025.dta"
+(note: variable estrato was byte, now double to accommodate using data's values)
+(note: variable mieperho was byte, now double to accommodate using data's values)
+(note: variable percepho was byte, now double to accommodate using data's values)
+(note: variable pobreza was byte, now double to accommodate using data's values)
+(note: variable factor07 was float, now double to accommodate using data's values)
+(note: variable educ_jefe was byte, now double to accommodate using data's values)
+(label educ_jefe already defined)
+(label pobreza already defined)
+(label estrato already defined)
+
+. tab anio
+
+       anio |      Freq.     Percent        Cum.
+------------+-----------------------------------
+       2019 |      1,278       51.14       51.14
+       2025 |      1,221       48.86      100.00
+------------+-----------------------------------
+      Total |      2,499      100.00
+
+. 
+. * La llave ahora incluye el año (un mismo conglomerado puede repetirse)
+. isid anio conglome vivienda hogar
+
+. 
+. save "$clean/hogares_cusco_2019_2025.dta", replace
+file D:/Pobreza_Cusco/datos_clean/hogares_cusco_2019_2025.dta saved
+
+. 
+. 
+. *--------------------------------------------------------------
+. * PASO 6. VALORES PERDIDOS E INCONSISTENCIAS
+. *--------------------------------------------------------------
+. use "$clean/hogares_cusco_2019_2025.dta", clear
+
+. 
+. * 6a. Valores perdidos (solo lista las variables que tienen alguno)
+. misstable summarize pobreza mieperho percepho gashog2d estrato factor07 educ_jefe
+                                                               Obs<.
+                                                +------------------------------
+               |                                | Unique
+      Variable |     Obs=.     Obs>.     Obs<.  | values        Min         Max
+  -------------+--------------------------------+------------------------------
+     educ_jefe |         1               2,498  |      4          1           4
+  -----------------------------------------------------------------------------
+
+. 
+. * 6b. Inconsistencias: sin miembros o sin gasto no hay gasto per cápita
+. count if mieperho <= 0 | gashog2d <= 0
+  0
+
+. display "Hogares inconsistentes eliminados: " r(N)
+Hogares inconsistentes eliminados: 0
+
+. drop if mieperho <= 0 | gashog2d <= 0
+(0 observations deleted)
+
+. 
+. * 6c. Hogares sin perceptores de ingreso (se conservan)
+. count if percepho == 0
+  1
+
+. display "Hogares sin perceptores: " r(N)
+Hogares sin perceptores: 1
+
+. 
+. *--------------------------------------------------------------
+. * PASO 7. CREACIÓN DE VARIABLES (TRANSFORMACIONES)
+. *--------------------------------------------------------------
+. * Dependiente: pobre = 1 si es pobre extremo (1) o pobre no extremo (2)
+. gen pobre = inlist(pobreza, 1, 2) if !missing(pobreza)
+
+. label define lpobre 0 "No pobre" 1 "Pobre"
+
+. label values pobre lpobre
+
+. label variable pobre "Hogar en pobreza monetaria"
+
+. 
+. * H2: área rural = estratos 6 a 8 (menos de 2 000 habitantes)
+. gen rural = (estrato >= 6) if !missing(estrato)
+
+. label define lrural 0 "Urbano" 1 "Rural"
+
+. label values rural lrural
+
+. label variable rural "Hogar en área rural"
+
+. 
+. * H1: miembros por perceptor (queda vacía si no hay perceptores)
+. gen miembros_por_perceptor = mieperho / percepho if percepho > 0
+(1 missing value generated)
+
+. label variable miembros_por_perceptor "Miembros del hogar por perceptor de ingresos"
+
+. 
+. * Gasto per cápita MENSUAL (gashog2d es anual)
+. gen gasto_pc = gashog2d / (12 * mieperho)
+
+. label variable gasto_pc "Gasto per cápita mensual (soles corrientes)"
+
+. 
+. * Logaritmo del gasto per cápita (reduce la asimetría)
+. gen log_gasto_pc = ln(gasto_pc)
+
+. label variable log_gasto_pc "Logaritmo del gasto per cápita mensual"
+
+. 
+. * Factor de expansión de PERSONAS (para comparar con cifras oficiales del INEI)
+. gen facpob = factor07 * mieperho
+
+. label variable facpob "Factor de expansión de personas (factor07 x mieperho)"
+
+. 
+. * Verificaciones
+. tab pobreza pobre, missing
+
+                 |   Hogar en pobreza
+                 |       monetaria
+         pobreza |  No pobre      Pobre |     Total
+-----------------+----------------------+----------
+   pobre extremo |         0         57 |        57 
+pobre no extremo |         0        352 |       352 
+        no pobre |     2,090          0 |     2,090 
+-----------------+----------------------+----------
+           Total |     2,090        409 |     2,499 
+
+. tab estrato rural, missing
+
+                      |  Hogar en área rural
+   estrato geográfico |    Urbano      Rural |     Total
+----------------------+----------------------+----------
+de 100,000 a 499,999  |       551          0 |       551 
+de 20,000 a 49,999 ha |       190          0 |       190 
+de 2,000 a 19,999 hab |       345          0 |       345 
+de 500 a 1,999 habita |         0        175 |       175 
+Área de empadronamien |         0        934 |       934 
+Área de empadronamien |         0        304 |       304 
+----------------------+----------------------+----------
+                Total |     1,086      1,413 |     2,499 
+
+. tabstat miembros_por_perceptor gasto_pc log_gasto_pc, by(anio) stat(n mean p50 min max)
+
+Summary statistics: N, mean, p50, min, max
+  by categories of: anio 
+
+    anio |  miembr~r  gasto_pc  log_ga~c
+---------+------------------------------
+    2019 |      1277      1278      1278
+         |  1.969283  580.8444  6.143815
+         |      1.75  426.8776  6.056497
+         |         1  96.03204  4.564682
+         |         8  4025.935  8.300512
+---------+------------------------------
+    2025 |      1221      1221      1221
+         |  1.664633  792.2067   6.48707
+         |  1.333333  622.6484  6.433982
+         |         1  100.5739  4.610893
+         |         7  4582.906  8.430089
+---------+------------------------------
+   Total |      2498      2499      2499
+         |  1.820372  684.1151  6.311528
+         |       1.5  524.5109  6.262466
+         |         1  96.03204  4.564682
+         |         8  4582.906  8.430089
+----------------------------------------
+
+. 
+. 
+. *--------------------------------------------------------------
+. * PASO 8. VALORES ATÍPICOS DEL GASTO PER CÁPITA
+. *--------------------------------------------------------------
+. * Se marcan (no se eliminan) los hogares fuera del rango p1-p99 de su año
+. gen atipico = 0
+
+. foreach a in 2019 2025 {
+  2.     _pctile gasto_pc if anio == `a', p(1 99)
+  3.     replace atipico = 1 if anio == `a' & (gasto_pc < r(r1) | gasto_pc > r(r2))
+  4. }
+(24 real changes made)
+(24 real changes made)
+
+. label define latip 0 "Normal" 1 "Atípico"
+
+. label values atipico latip
+
+. label variable atipico "Gasto per cápita fuera del rango p1-p99 de su año"
+
+. tab anio atipico
+
+           |   Gasto per cápita
+           |    fuera del rango
+           |   p1-p99 de su año
+      anio |    Normal    Atípico |     Total
+-----------+----------------------+----------
+      2019 |     1,254         24 |     1,278 
+      2025 |     1,197         24 |     1,221 
+-----------+----------------------+----------
+     Total |     2,451         48 |     2,499 
+
+. 
+. *--------------------------------------------------------------
+. * PASO 9. BASE FINAL: SELECCIÓN, DISEÑO MUESTRAL Y GUARDADO
+. *--------------------------------------------------------------
+. keep anio conglome vivienda hogar ubigeo estrato factor07 facpob   ///
+>      pobre pobreza rural mieperho percepho miembros_por_perceptor  ///
+>      educ_jefe gasto_pc log_gasto_pc gashog2d atipico
+
+. 
+. label variable anio "Año de la encuesta"
+
+. 
+. * Diseño muestral con dos años: los conglomerados y estratos
+. * se identifican por separado en cada año
+. egen psu = group(anio conglome)
+
+. egen estrato_anio = group(anio estrato)
+
+. label variable psu "Unidad primaria de muestreo (conglomerado-año)"
+
+. label variable estrato_anio "Estrato geográfico por año"
+
+. 
+. svyset psu [pweight = factor07], strata(estrato_anio) singleunit(centered)
+
+      pweight: factor07
+          VCE: linearized
+  Single unit: centered
+     Strata 1: estrato_anio
+         SU 1: psu
+        FPC 1: <zero>
+
+. svydescribe
+
+Survey: Describing stage 1 sampling units
+
+      pweight: factor07
+          VCE: linearized
+  Single unit: centered
+     Strata 1: estrato_anio
+         SU 1: psu
+        FPC 1: <zero>
+
+                                      #Obs per Unit
+                              ----------------------------
+Stratum    #Units     #Obs      min       mean      max   
+--------  --------  --------  --------  --------  --------
+       1        45       252         3       5.6         8
+       2        21       115         2       5.5         6
+       3        23       133         4       5.8         6
+       4        12        95         7       7.9         9
+       5        70       542         6       7.7         8
+       6        18       141         7       7.8         8
+       7        54       299         3       5.5         8
+       8        13        75         4       5.8         6
+       9        39       212         3       5.4         6
+      10        11        80         5       7.3         8
+      11        51       392         6       7.7         8
+      12        21       163         6       7.8         8
+--------  --------  --------  --------  --------  --------
+      12       378     2,499         2       6.6         9
+
+. 
+. * Primera estimación ponderada: % de hogares pobres en Cusco por año
+. svy: mean pobre, over(anio)
+(running mean on estimation sample)
+
+Survey: Mean estimation
+
+Number of strata =      12        Number of obs   =      2,499
+Number of PSUs   =     378        Population size = 888,345.25
+                                  Design df       =        366
+
+--------------------------------------------------------------
+             |             Linearized
+             |       Mean   Std. Err.     [95% Conf. Interval]
+-------------+------------------------------------------------
+c.pobre@anio |
+       2019  |   .1770948   .0153431      .1469231    .2072665
+       2025  |    .149762   .0135254      .1231647    .1763594
+--------------------------------------------------------------
+
+. 
+. order anio conglome vivienda hogar ubigeo estrato estrato_anio psu   ///
+>       factor07 facpob pobre pobreza rural mieperho percepho          ///
+>       miembros_por_perceptor educ_jefe gasto_pc log_gasto_pc gashog2d atipico
+
+. 
+. compress
+  variable anio was float now int
+  variable estrato_anio was float now byte
+  variable psu was float now int
+  variable pobre was float now byte
+  variable rural was float now byte
+  variable atipico was float now byte
+  variable estrato was double now byte
+  variable pobreza was double now byte
+  variable mieperho was double now byte
+  variable percepho was double now byte
+  variable educ_jefe was double now byte
+  (127,449 bytes saved)
+
+. label data "ENAHO 2019 y 2025 - Hogares del Cusco - base depurada"
+
+. save "$clean/base_final_cusco.dta", replace
+file D:/Pobreza_Cusco/datos_clean/base_final_cusco.dta saved
+
+. 
+. 
+. *--------------------------------------------------------------
+. * PASO 10. DICCIONARIO DE VARIABLES (Excel)
+. *--------------------------------------------------------------
+. use "$clean/base_final_cusco.dta", clear
+(ENAHO 2019 y 2025 - Hogares del Cusco - base depurada)
+
+. describe, replace clear
+
+. keep position name type vallab varlab
+
+. rename (position name type vallab varlab) ///
+>        (n variable tipo etiqueta_valores etiqueta)
+
+. 
+. * Unidad de medida o valores
+. gen unidad = ""
+(21 missing values generated)
+
+. replace unidad = "Año (2019, 2025)"              if variable == "anio"
+variable unidad was str1 now str17
+(1 real change made)
+
+. replace unidad = "Código"                        if inlist(variable, "conglome", "vivienda", "hogar", "psu
+> ", "estrato_anio")
+(5 real changes made)
+
+. replace unidad = "Código de 6 dígitos (08 = Cusco)" if variable == "ubigeo"
+variable unidad was str17 now str34
+(1 real change made)
+
+. replace unidad = "Categorías 1 a 8"              if variable == "estrato"
+(1 real change made)
+
+. replace unidad = "Hogares que representa"        if variable == "factor07"
+(1 real change made)
+
+. replace unidad = "Personas que representa"       if variable == "facpob"
+(1 real change made)
+
+. replace unidad = "Dummy (0/1)"                   if inlist(variable, "pobre", "rural", "atipico")
+(3 real changes made)
+
+. replace unidad = "1 extremo, 2 no extremo, 3 no pobre" if variable == "pobreza"
+variable unidad was str34 now str35
+(1 real change made)
+
+. replace unidad = "Personas"                      if inlist(variable, "mieperho", "percepho")
+(2 real changes made)
+
+. replace unidad = "Personas por perceptor"        if variable == "miembros_por_perceptor"
+(1 real change made)
+
+. replace unidad = "1 sin nivel, 2 primaria, 3 secundaria, 4 superior" if variable == "educ_jefe"
+variable unidad was str35 now str49
+(1 real change made)
+
+. replace unidad = "Soles por persona al mes (corrientes)" if variable == "gasto_pc"
+(1 real change made)
+
+. replace unidad = "Logaritmo natural de soles"    if variable == "log_gasto_pc"
+(1 real change made)
+
+. replace unidad = "Soles al año (corrientes)"     if variable == "gashog2d"
+(1 real change made)
+
+. 
+. * Origen de cada variable
+. gen origen = "INEI - Sumaria (módulo 34)"
+
+. replace origen = "Creada: año de la encuesta"         if variable == "anio"
+(1 real change made)
+
+. replace origen = "Creada: anio + conglome"            if variable == "psu"
+(1 real change made)
+
+. replace origen = "Creada: anio + estrato"             if variable == "estrato_anio"
+(1 real change made)
+
+. replace origen = "Creada: factor07 x mieperho"        if variable == "facpob"
+(1 real change made)
+
+. replace origen = "Creada: pobreza = 1 o 2"            if variable == "pobre"
+(1 real change made)
+
+. replace origen = "Creada: estrato 6 a 8"              if variable == "rural"
+(1 real change made)
+
+. replace origen = "Creada: mieperho / percepho"        if variable == "miembros_por_perceptor"
+(1 real change made)
+
+. replace origen = "Creada: p301a del jefe (módulo 300)" if variable == "educ_jefe"
+variable origen was str27 now str36
+(1 real change made)
+
+. replace origen = "Creada: gashog2d / (12 x mieperho)" if variable == "gasto_pc"
+(1 real change made)
+
+. replace origen = "Creada: ln(gasto_pc)"               if variable == "log_gasto_pc"
+(1 real change made)
+
+. replace origen = "Creada: fuera de p1-p99 por año"    if variable == "atipico"
+(1 real change made)
+
+. 
+. order n variable etiqueta tipo unidad etiqueta_valores origen
+
+. list, noobs abbreviate(20)
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  |  1 |                   anio |                                    Año de la encuesta |    int |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                        Año (2019, 2025)       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                      Creada: año de la encuesta                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  |  2 |               conglome |                                número de conglomerado |   str6 |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                                  Código       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                      INEI - Sumaria (módulo 34)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  |  3 |               vivienda |                       número de selección de vivienda |   str3 |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                                  Código       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                      INEI - Sumaria (módulo 34)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  |  4 |                  hogar |                           número secuencial del hogar |   str2 |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                                  Código       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                      INEI - Sumaria (módulo 34)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  |  5 |                 ubigeo |                                  ubicación geográfica |   str6 |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                        Código de 6 dígitos (08 = Cusco)       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                      INEI - Sumaria (módulo 34)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  |  6 |                estrato |                                    estrato geográfico |   byte |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                        Categorías 1 a 8       |                estrato       |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                      INEI - Sumaria (módulo 34)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  |  7 |           estrato_anio |                            Estrato geográfico por año |   byte |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                                  Código       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                          Creada: anio + estrato                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  |  8 |                    psu |        Unidad primaria de muestreo (conglomerado-año) |    int |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                                  Código       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                         Creada: anio + conglome                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  |  9 |               factor07 |       factor de expansión anual proyecciones cpv-2007 | double |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                  Hogares que representa       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                      INEI - Sumaria (módulo 34)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 10 |                 facpob | Factor de expansión de personas (factor07 x mieperho) |  float |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                 Personas que representa       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                     Creada: factor07 x mieperho                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 11 |                  pobre |                            Hogar en pobreza monetaria |   byte |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                             Dummy (0/1)       |                 lpobre       |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                         Creada: pobreza = 1 o 2                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 12 |                pobreza |                                               pobreza |   byte |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                     1 extremo, 2 no extremo, 3 no pobre       |                pobreza       |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                      INEI - Sumaria (módulo 34)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 13 |                  rural |                                   Hogar en área rural |   byte |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                             Dummy (0/1)       |                 lrural       |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                           Creada: estrato 6 a 8                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 14 |               mieperho |                           total de miembros del hogar |   byte |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                                Personas       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                      INEI - Sumaria (módulo 34)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 15 |               percepho |                      total de perceptores de ingresos |   byte |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                                Personas       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                      INEI - Sumaria (módulo 34)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 16 | miembros_por_perceptor |          Miembros del hogar por perceptor de ingresos |  float |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                  Personas por perceptor       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                     Creada: mieperho / percepho                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 17 |              educ_jefe |                     Nivel educativo del jefe de hogar |   byte |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |       1 sin nivel, 2 primaria, 3 secundaria, 4 superior       |              educ_jefe       |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                             Creada: p301a del jefe (módulo 300)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 18 |               gasto_pc |           Gasto per cápita mensual (soles corrientes) |  float |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                   Soles por persona al mes (corrientes)       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                              Creada: gashog2d / (12 x mieperho)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 19 |           log_gasto_pc |                Logaritmo del gasto per cápita mensual |  float |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                              Logaritmo natural de soles       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                            Creada: ln(gasto_pc)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 20 |               gashog2d |                                     gasto total bruto | double |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                               Soles al año (corrientes)       |                              |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                      INEI - Sumaria (módulo 34)                              |
+  +----------------------------------------------------------------------------------------------+
+
+  +----------------------------------------------------------------------------------------------+
+  |  n |               variable |                                              etiqueta |   tipo |
+  | 21 |                atipico |     Gasto per cápita fuera del rango p1-p99 de su año |   byte |
+  |----------------------------------------------------------------------------------------------|
+  |                                                  unidad       |       etiqueta_valores       |
+  |                                             Dummy (0/1)       |                  latip       |
+  |----------------------------------------------------------------------------------------------|
+  |                                                          origen                              |
+  |                                 Creada: fuera de p1-p99 por año                              |
+  +----------------------------------------------------------------------------------------------+
+
+. 
+. export excel using "$clean/diccionario_variables.xlsx", ///
+>        firstrow(variables) replace
+file D:/Pobreza_Cusco/datos_clean/diccionario_variables.xlsx saved
+
+. 
+. log close
+      name:  <unnamed>
+       log:  D:/Pobreza_Cusco/outputs/bitacora_entrega1.log
+  log type:  text
+ closed on:  29 Dec 2026, 17:30:23
+------------------------------------------------------------------------------------------------------------

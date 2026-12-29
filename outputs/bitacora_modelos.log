@@ -1,0 +1,445 @@
+------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  D:/Pobreza_Cusco/outputs/bitacora_modelos.log
+  log type:  text
+ opened on:  29 Dec 2026, 17:30:28
+
+. 
+. capture which esttab
+
+. if _rc ssc install estout
+
+. 
+. use "$clean/base_unidad2.dta", clear
+(ENAHO 2019 y 2025 - Hogares del Cusco - base depurada)
+
+. svyset psu [pweight = factor07], strata(estrato_anio) singleunit(centered)
+
+      pweight: factor07
+          VCE: linearized
+  Single unit: centered
+     Strata 1: estrato_anio
+         SU 1: psu
+        FPC 1: <zero>
+
+. 
+. *--------------------------------------------------------------
+. * PASO 7. PRUEBAS DE HIPÓTESIS (con diseño muestral)
+. *--------------------------------------------------------------
+. * Una regresión con una sola dummy equivale a una prueba de diferencia
+. * de medias/proporciones, pero respetando el diseño de la encuesta.
+. * H0: la diferencia es 0.  Se rechaza H0 si p < 0.05.
+. 
+. * 7a. ¿Cambió la pobreza (HOGARES) entre 2019 y 2025?
+. svy: regress pobre i.anio
+(running regress on estimation sample)
+
+Survey: Linear regression
+
+Number of strata   =        12                  Number of obs     =      2,499
+Number of PSUs     =       378                  Population size   = 888,345.25
+                                                Design df         =        366
+                                                F(   1,    366)   =       1.79
+                                                Prob > F          =     0.1823
+                                                R-squared         =     0.0014
+
+------------------------------------------------------------------------------
+             |             Linearized
+       pobre |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+        anio |
+       2025  |  -.0273328   .0204536    -1.34   0.182     -.067554    .0128885
+             |
+       _cons |   .1770948   .0153431    11.54   0.000     .1469231    .2072665
+------------------------------------------------------------------------------
+
+. 
+. * 7b. ¿Cambió la pobreza (PERSONAS) entre 2019 y 2025?
+. svyset psu [pweight = facpob], strata(estrato_anio) singleunit(centered)
+
+      pweight: facpob
+          VCE: linearized
+  Single unit: centered
+     Strata 1: estrato_anio
+         SU 1: psu
+        FPC 1: <zero>
+
+. svy: regress pobre i.anio
+(running regress on estimation sample)
+
+Survey: Linear regression
+
+Number of strata   =        12                  Number of obs     =      2,499
+Number of PSUs     =       378                  Population size   =  2,768,445
+                                                Design df         =        366
+                                                F(   1,    366)   =       2.73
+                                                Prob > F          =     0.0994
+                                                R-squared         =     0.0027
+
+------------------------------------------------------------------------------
+             |             Linearized
+       pobre |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+        anio |
+       2025  |  -.0422404   .0255694    -1.65   0.099    -.0925218    .0080411
+             |
+       _cons |   .2300051    .018299    12.57   0.000     .1940208    .2659895
+------------------------------------------------------------------------------
+
+. 
+. * 7b-bis. ¿Cambió la pobreza RURAL en PERSONAS?
+. svy, subpop(if rural == 1): regress pobre i.anio
+(running regress on estimation sample)
+
+Survey: Linear regression
+
+Number of strata   =         6                  Number of obs     =      1,413
+Number of PSUs     =       183                  Population size   =  1,073,794
+                                                Subpop. no. obs   =      1,413
+                                                Subpop. size      =  1,073,794
+                                                Design df         =        177
+                                                F(   1,    177)   =       7.19
+                                                Prob > F          =     0.0080
+                                                R-squared         =     0.0146
+
+------------------------------------------------------------------------------
+             |             Linearized
+       pobre |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+        anio |
+       2025  |  -.1109126     .04135    -2.68   0.008     -.192515   -.0293103
+             |
+       _cons |   .3541845   .0309956    11.43   0.000      .293016    .4153531
+------------------------------------------------------------------------------
+Note: 6 strata omitted because they contain no subpopulation members.
+
+. 
+. svyset psu [pweight = factor07], strata(estrato_anio) singleunit(centered)
+
+      pweight: factor07
+          VCE: linearized
+  Single unit: centered
+     Strata 1: estrato_anio
+         SU 1: psu
+        FPC 1: <zero>
+
+. 
+. * 7c. ¿La pobreza rural es mayor que la urbana? (cada año)
+. svy, subpop(if anio == 2019): regress pobre i.rural
+(running regress on estimation sample)
+
+Survey: Linear regression
+
+Number of strata   =         6                  Number of obs     =      1,278
+Number of PSUs     =       189                  Population size   =    400,866
+                                                Subpop. no. obs   =      1,278
+                                                Subpop. size      =    400,866
+                                                Design df         =        183
+                                                F(   1,    183)   =      16.59
+                                                Prob > F          =     0.0001
+                                                R-squared         =     0.0272
+
+------------------------------------------------------------------------------
+             |             Linearized
+       pobre |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+       rural |
+      Rural  |   .1276111   .0313336     4.07   0.000     .0657895    .1894327
+       _cons |   .1233523   .0207837     5.94   0.000     .0823457    .1643589
+------------------------------------------------------------------------------
+Note: 6 strata omitted because they contain no subpopulation members.
+
+. svy, subpop(if anio == 2025): regress pobre i.rural
+(running regress on estimation sample)
+
+Survey: Linear regression
+
+Number of strata   =         6                  Number of obs     =      1,221
+Number of PSUs     =       189                  Population size   = 487,479.25
+                                                Subpop. no. obs   =      1,221
+                                                Subpop. size      = 487,479.25
+                                                Design df         =        183
+                                                F(   1,    183)   =       5.72
+                                                Prob > F          =     0.0178
+                                                R-squared         =     0.0079
+
+------------------------------------------------------------------------------
+             |             Linearized
+       pobre |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+       rural |
+      Rural  |    .065215   .0272736     2.39   0.018     .0114038    .1190262
+       _cons |   .1248618   .0175779     7.10   0.000     .0901804    .1595432
+------------------------------------------------------------------------------
+Note: 6 strata omitted because they contain no subpopulation members.
+
+. 
+. * 7d. ¿Cambió la pobreza RURAL (hogares) entre 2019 y 2025?
+. svy, subpop(if rural == 1): regress pobre i.anio
+(running regress on estimation sample)
+
+Survey: Linear regression
+
+Number of strata   =         6                  Number of obs     =      1,413
+Number of PSUs     =       183                  Population size   = 354,949.97
+                                                Subpop. no. obs   =      1,413
+                                                Subpop. size      = 354,949.97
+                                                Design df         =        177
+                                                F(   1,    177)   =       3.76
+                                                Prob > F          =     0.0539
+                                                R-squared         =     0.0054
+
+------------------------------------------------------------------------------
+             |             Linearized
+       pobre |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+        anio |
+       2025  |  -.0608866   .0313799    -1.94   0.054    -.1228135    .0010403
+             |
+       _cons |   .2509634   .0234485    10.70   0.000     .2046888     .297238
+------------------------------------------------------------------------------
+Note: 6 strata omitted because they contain no subpopulation members.
+
+. 
+. * 7e. ¿Cambió el gasto per cápita REAL entre 2019 y 2025?
+. svy: regress gasto_pc_real i.anio
+(running regress on estimation sample)
+
+Survey: Linear regression
+
+Number of strata   =        12                  Number of obs     =      2,499
+Number of PSUs     =       378                  Population size   = 888,345.25
+                                                Design df         =        366
+                                                F(   1,    366)   =       0.02
+                                                Prob > F          =     0.8852
+                                                R-squared         =     0.0000
+
+------------------------------------------------------------------------------
+             |             Linearized
+gasto_pc_r~l |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+        anio |
+       2025  |  -4.658014   32.24036    -0.14   0.885     -68.0576    58.74158
+             |
+       _cons |    761.928   25.63091    29.73   0.000     711.5257    812.3304
+------------------------------------------------------------------------------
+
+. 
+. *--------------------------------------------------------------
+. * PASO 8. MODELOS DE REGRESIÓN
+. *--------------------------------------------------------------
+. * 8a. ¿H1 y H3 se superponen? (miembros por perceptor y tamaño del hogar)
+. correlate mieperho miembros_por_perceptor [aw = factor07]
+(sum of wgt is 888,066.307535172)
+(obs=2,498)
+
+             | mieperho miembr~r
+-------------+------------------
+    mieperho |   1.0000
+miembros_p~r |   0.5720   1.0000
+
+
+. quietly regress pobre miembros_por_perceptor mieperho rural i.educ_jefe i.anio [pw = factor07]
+
+. estat vif
+
+    Variable |       VIF       1/VIF  
+-------------+----------------------
+miembros_p~r |      1.52    0.657436
+    mieperho |      1.57    0.638940
+       rural |      1.23    0.812917
+   educ_jefe |
+          2  |      2.99    0.334210
+          3  |      3.30    0.303453
+          4  |      2.78    0.359367
+        anio |
+       2025  |      1.04    0.963647
+-------------+----------------------
+    Mean VIF |      2.06
+
+. 
+. * 8b. Modelo 1: regresión SIMPLE (probabilidad de ser pobre)
+. eststo m1: svy: regress pobre miembros_por_perceptor
+(running regress on estimation sample)
+
+Survey: Linear regression
+
+Number of strata   =        12                  Number of obs     =      2,498
+Number of PSUs     =       378                  Population size   = 888,066.31
+                                                Design df         =        366
+                                                F(   1,    366)   =      49.78
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.0369
+
+----------------------------------------------------------------------------------------
+                       |             Linearized
+                 pobre |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-----------------------+----------------------------------------------------------------
+miembros_por_perceptor |   .0718882   .0101887     7.06   0.000     .0518524     .091924
+                 _cons |   .0324942   .0182871     1.78   0.076    -.0034668    .0684551
+----------------------------------------------------------------------------------------
+
+. 
+. * 8c. Modelo 2: regresión MÚLTIPLE (H1 a H4, controlando por año)
+. eststo m2: svy: regress pobre miembros_por_perceptor mieperho rural ///
+>                         i.educ_jefe i.anio
+(running regress on estimation sample)
+
+Survey: Linear regression
+
+Number of strata   =        12                  Number of obs     =      2,497
+Number of PSUs     =       378                  Population size   = 887,182.93
+                                                Design df         =        366
+                                                F(   7,    360)   =      32.35
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1135
+
+----------------------------------------------------------------------------------------
+                       |             Linearized
+                 pobre |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-----------------------+----------------------------------------------------------------
+miembros_por_perceptor |   .0355829   .0124395     2.86   0.004     .0111211    .0600447
+              mieperho |    .050588   .0070938     7.13   0.000     .0366383    .0645376
+                 rural |   .0358782   .0226082     1.59   0.113    -.0085801    .0803365
+                       |
+             educ_jefe |
+             Primaria  |  -.0593333   .0304329    -1.95   0.052    -.1191786     .000512
+           Secundaria  |  -.1653237   .0361078    -4.58   0.000    -.2363285   -.0943188
+             Superior  |  -.2338405   .0334612    -6.99   0.000    -.2996409   -.1680401
+                       |
+                  anio |
+                 2025  |   .0087676   .0206538     0.42   0.671    -.0318475    .0493827
+                       |
+                 _cons |   .0458853   .0367488     1.25   0.213    -.0263799    .1181506
+----------------------------------------------------------------------------------------
+
+. 
+. * 8d. Modelo 3: log del gasto per cápita real (semielasticidades)
+. eststo m3: svy: regress log_gasto_pc_real miembros_por_perceptor mieperho ///
+>                         rural i.educ_jefe i.anio
+(running regress on estimation sample)
+
+Survey: Linear regression
+
+Number of strata   =        12                  Number of obs     =      2,497
+Number of PSUs     =       378                  Population size   = 887,182.93
+                                                Design df         =        366
+                                                F(   7,    360)   =     127.48
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.4318
+
+----------------------------------------------------------------------------------------
+                       |             Linearized
+     log_gasto_pc_real |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-----------------------+----------------------------------------------------------------
+miembros_por_perceptor |  -.0964631   .0154105    -6.26   0.000    -.1267674   -.0661589
+              mieperho |  -.0961177   .0092006   -10.45   0.000    -.1142103    -.078025
+                 rural |  -.2715126   .0296678    -9.15   0.000    -.3298534   -.2131718
+                       |
+             educ_jefe |
+             Primaria  |   .1851897   .0293237     6.32   0.000     .1275256    .2428537
+           Secundaria  |   .3827538   .0364723    10.49   0.000     .3110323    .4544754
+             Superior  |   .8185755   .0420427    19.47   0.000        .7359     .901251
+                       |
+                  anio |
+                 2025  |  -.0315371   .0305591    -1.03   0.303    -.0916306    .0285565
+                       |
+                 _cons |   6.686328   .0424252   157.60   0.000     6.602901    6.769756
+----------------------------------------------------------------------------------------
+
+. * Efecto exacto en % de las variables dummy: 100*(exp(b) - 1)
+. display "Rural:     " %6.1f 100*(exp(_b[rural]) - 1) " %"
+Rural:      -23.8 %
+
+. display "Superior:  " %6.1f 100*(exp(_b[4.educ_jefe]) - 1) " %  (frente a sin nivel)"
+Superior:   126.7 %  (frente a sin nivel)
+
+. 
+. * 8e. Robustez: Modelo 3 sin hogares atípicos
+. eststo m4: svy, subpop(if atipico == 0): regress log_gasto_pc_real ///
+>            miembros_por_perceptor mieperho rural i.educ_jefe i.anio
+(running regress on estimation sample)
+
+Survey: Linear regression
+
+Number of strata   =        12                  Number of obs     =      2,497
+Number of PSUs     =       378                  Population size   = 887,182.93
+                                                Subpop. no. obs   =      2,449
+                                                Subpop. size      = 873,827.97
+                                                Design df         =        366
+                                                F(   7,    360)   =     123.39
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.4094
+
+----------------------------------------------------------------------------------------
+                       |             Linearized
+     log_gasto_pc_real |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-----------------------+----------------------------------------------------------------
+miembros_por_perceptor |  -.0939451   .0151534    -6.20   0.000    -.1237438   -.0641464
+              mieperho |  -.0865761   .0089877    -9.63   0.000    -.1042501   -.0689021
+                 rural |  -.2580483     .02894    -8.92   0.000     -.314958   -.2011387
+                       |
+             educ_jefe |
+             Primaria  |   .1711132    .029786     5.74   0.000     .1125401    .2296863
+           Secundaria  |    .349571   .0365434     9.57   0.000     .2777096    .4214323
+             Superior  |   .7660799   .0416161    18.41   0.000     .6842432    .8479166
+                       |
+                  anio |
+                 2025  |  -.0205281   .0300496    -0.68   0.495    -.0796197    .0385635
+                       |
+                 _cons |   6.662514   .0420215   158.55   0.000      6.57988    6.745148
+----------------------------------------------------------------------------------------
+
+. 
+. * 8f. Tabla de resultados para el informe (se abre en Word)
+. esttab m1 m2 m3 m4 using "$out/tabla_regresiones.rtf", replace      ///
+>        b(3) se(3) star(* 0.10 ** 0.05 *** 0.01) r2 label nobaselevels ///
+>        mtitles("Pobre (simple)" "Pobre (múltiple)" "Log gasto real" "Log gasto sin atípicos") ///
+>        title("Determinantes de la pobreza y del gasto per cápita real, Cusco 2019-2025") ///
+>        addnotes("Errores estándar con diseño muestral (svy). Fuente: INEI - ENAHO 2019 y 2025.")
+(output written to D:/Pobreza_Cusco/outputs/tabla_regresiones.rtf)
+
+. 
+. esttab m1 m2 m3 m4, se r2 label nobaselevels varwidth(32)
+
+------------------------------------------------------------------------------------------------
+                                          (1)             (2)             (3)             (4)   
+                                 Hogar en p~a    Hogar en p~a    Logaritmo ~r    Logaritmo ~r   
+------------------------------------------------------------------------------------------------
+Miembros del hogar por perceptor       0.0719***       0.0356**       -0.0965***      -0.0939***
+                                     (0.0102)        (0.0124)        (0.0154)        (0.0152)   
+
+total de miembros del hogar                            0.0506***      -0.0961***      -0.0866***
+                                                    (0.00709)       (0.00920)       (0.00899)   
+
+Hogar en área rural                                    0.0359          -0.272***       -0.258***
+                                                     (0.0226)        (0.0297)        (0.0289)   
+
+Primaria                                              -0.0593           0.185***        0.171***
+                                                     (0.0304)        (0.0293)        (0.0298)   
+
+Secundaria                                             -0.165***        0.383***        0.350***
+                                                     (0.0361)        (0.0365)        (0.0365)   
+
+Superior                                               -0.234***        0.819***        0.766***
+                                                     (0.0335)        (0.0420)        (0.0416)   
+
+Año de la encuesta=2025                               0.00877         -0.0315         -0.0205   
+                                                     (0.0207)        (0.0306)        (0.0300)   
+
+Constant                               0.0325          0.0459           6.686***        6.663***
+                                     (0.0183)        (0.0367)        (0.0424)        (0.0420)   
+------------------------------------------------------------------------------------------------
+Observations                             2498            2497            2497            2497   
+R-squared                               0.037           0.113           0.432           0.409   
+------------------------------------------------------------------------------------------------
+Standard errors in parentheses
+* p<0.05, ** p<0.01, *** p<0.001
+
+. 
+. log close
+      name:  <unnamed>
+       log:  D:/Pobreza_Cusco/outputs/bitacora_modelos.log
+  log type:  text
+ closed on:  29 Dec 2026, 17:30:29
+------------------------------------------------------------------------------------------------------------
