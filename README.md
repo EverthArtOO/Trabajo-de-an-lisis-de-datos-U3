@@ -23,6 +23,14 @@ Docente: Olga Vargas Zapata.
 
 El informe completo está en [`reportes/informe_final.html`](reportes/informe_final.html) (descárguelo y ábralo en el navegador).
 
+## Unidad III (a): series de tiempo
+
+- Serie: IPC de Lima Metropolitana (BCRP, PN38705PM), enero 2010 - noviembre 2026, descargada automáticamente con la API del BCRP.
+- Transformaciones: inflación mensual y a 12 meses.
+- Descomposición multiplicativa: tendencia-ciclo (media móvil 2x12), factores estacionales, ciclo (filtro Hodrick-Prescott, lambda = 14 400) y componente irregular.
+- Estacionalidad: marzo es el mes con mayor inflación promedio (inicio del año escolar y lluvias).
+- Figuras 6, 7 y 8 en outputs/graficos.
+
 ## Estructura del repositorio
 
 ```
