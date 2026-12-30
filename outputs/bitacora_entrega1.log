@@ -1,8 +1,8 @@
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
       name:  <unnamed>
-       log:  D:/Pobreza_Cusco/outputs/bitacora_entrega1.log
+       log:  D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/bitacora_entrega1.log
   log type:  text
- opened on:  29 Dec 2026, 17:30:22
+ opened on:  30 Dec 2026, 05:11:05
 
 . 
 . *--------------------------------------------------------------
@@ -13,7 +13,7 @@
 . clear
 
 . cd "$raw/687-Modulo34"
-D:\Pobreza_Cusco\datos_raw\687-Modulo34
+D:\analisispobreza\Trabajo-de-an-lisis-de-datos-U3\datos_raw\687-Modulo34
 
 . unicode encoding set "latin1"
   (default encoding now latin1)
@@ -29,7 +29,7 @@ D:\Pobreza_Cusco\datos_raw\687-Modulo34
 
 . 
 . cd "$raw/687-Modulo03"
-D:\Pobreza_Cusco\datos_raw\687-Modulo03
+D:\analisispobreza\Trabajo-de-an-lisis-de-datos-U3\datos_raw\687-Modulo03
 
 . unicode encoding set "latin1"
   (default encoding now latin1)
@@ -45,7 +45,7 @@ D:\Pobreza_Cusco\datos_raw\687-Modulo03
 
 . 
 . cd "$root"
-D:\Pobreza_Cusco
+D:\analisispobreza\Trabajo-de-an-lisis-de-datos-U3
 
 . 
 . * Comprobación: las etiquetas deben verse con tildes
@@ -55,7 +55,7 @@ D:\Pobreza_Cusco
 
               storage   display    value
 variable name   type    format     label      variable label
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
 conglome        str6    %6s                   número de conglomerado
 ubigeo          str6    %6s                   ubicación geográfica
 factor07        float   %9.0g                 factor de expansión anual proyecciones cpv-2007
@@ -97,7 +97,7 @@ Duplicates in terms of conglome vivienda hogar
 
 . 
 . save "$clean/sumaria_cusco_2019.dta", replace
-file D:/Pobreza_Cusco/datos_clean/sumaria_cusco_2019.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/sumaria_cusco_2019.dta saved
 
 . 
 . *--------------------------------------------------------------
@@ -136,7 +136,7 @@ Duplicates in terms of conglome vivienda hogar
 
 . 
 . save "$clean/sumaria_cusco_2025.dta", replace
-file D:/Pobreza_Cusco/datos_clean/sumaria_cusco_2025.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/sumaria_cusco_2025.dta saved
 
 . 
 . *--------------------------------------------------------------
@@ -205,7 +205,7 @@ superior universitari |         0          0          0      2,532          0 | 
 . isid conglome vivienda hogar
 
 . save "$clean/educ_jefe_2019.dta", replace
-file D:/Pobreza_Cusco/datos_clean/educ_jefe_2019.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/educ_jefe_2019.dta saved
 
 . 
 . *--- 4b. Año 2025 ---
@@ -265,7 +265,7 @@ Superior univ. comple |         0          0          0      2,571          0 | 
 . isid conglome vivienda hogar
 
 . save "$clean/educ_jefe_2025.dta", replace
-file D:/Pobreza_Cusco/datos_clean/educ_jefe_2025.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/educ_jefe_2025.dta saved
 
 . 
 . 
@@ -302,7 +302,7 @@ file D:/Pobreza_Cusco/datos_clean/educ_jefe_2025.dta saved
 . keep `vars'
 
 . save "$clean/hogares_cusco_2019.dta", replace
-file D:/Pobreza_Cusco/datos_clean/hogares_cusco_2019.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/hogares_cusco_2019.dta saved
 
 . 
 . *--- 5b. Hogares de Cusco 2025 + educación del jefe ---
@@ -330,7 +330,7 @@ file D:/Pobreza_Cusco/datos_clean/hogares_cusco_2019.dta saved
 . keep `vars'
 
 . save "$clean/hogares_cusco_2025.dta", replace
-file D:/Pobreza_Cusco/datos_clean/hogares_cusco_2025.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/hogares_cusco_2025.dta saved
 
 . 
 . *--- 5c. Unir los dos años (una base debajo de la otra) ---
@@ -362,7 +362,7 @@ file D:/Pobreza_Cusco/datos_clean/hogares_cusco_2025.dta saved
 
 . 
 . save "$clean/hogares_cusco_2019_2025.dta", replace
-file D:/Pobreza_Cusco/datos_clean/hogares_cusco_2019_2025.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/hogares_cusco_2019_2025.dta saved
 
 . 
 . 
@@ -641,7 +641,7 @@ c.pobre@anio |
 . label data "ENAHO 2019 y 2025 - Hogares del Cusco - base depurada"
 
 . save "$clean/base_final_cusco.dta", replace
-file D:/Pobreza_Cusco/datos_clean/base_final_cusco.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/base_final_cusco.dta saved
 
 . 
 . 
@@ -667,8 +667,8 @@ file D:/Pobreza_Cusco/datos_clean/base_final_cusco.dta saved
 variable unidad was str1 now str17
 (1 real change made)
 
-. replace unidad = "Código"                        if inlist(variable, "conglome", "vivienda", "hogar", "psu
-> ", "estrato_anio")
+. replace unidad = "Código"                        if inlist(variable, "conglome", "vivienda", "hogar", "psu",
+>  "estrato_anio")
 (5 real changes made)
 
 . replace unidad = "Código de 6 dígitos (08 = Cusco)" if variable == "ubigeo"
@@ -987,12 +987,12 @@ variable origen was str27 now str36
 . 
 . export excel using "$clean/diccionario_variables.xlsx", ///
 >        firstrow(variables) replace
-file D:/Pobreza_Cusco/datos_clean/diccionario_variables.xlsx saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/diccionario_variables.xlsx saved
 
 . 
 . log close
       name:  <unnamed>
-       log:  D:/Pobreza_Cusco/outputs/bitacora_entrega1.log
+       log:  D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/bitacora_entrega1.log
   log type:  text
- closed on:  29 Dec 2026, 17:30:23
-------------------------------------------------------------------------------------------------------------
+ closed on:  30 Dec 2026, 05:11:06
+--------------------------------------------------------------------------------------------------------------

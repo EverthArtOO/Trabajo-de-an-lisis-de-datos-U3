@@ -1,8 +1,8 @@
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
       name:  <unnamed>
-       log:  D:/Pobreza_Cusco/outputs/bitacora_entrega2.log
+       log:  D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/bitacora_entrega2.log
   log type:  text
- opened on:  29 Dec 2026, 17:30:23
+ opened on:  30 Dec 2026, 05:11:06
 
 . 
 . *--------------------------------------------------------------
@@ -14,14 +14,14 @@
 
 . describe
 
-Contains data from D:/Pobreza_Cusco/datos_raw/1031-Modulo34/ConstVarGasto-Metodologia actualizada_2025/Gasto
-> 2025/Bases/deflactores_base2025_new.dta
+Contains data from D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_raw/1031-Modulo34/ConstVarGasto-Me
+> todologia actualizada_2025/Gasto2025/Bases/deflactores_base2025_new.dta
   obs:           600                          
  vars:            11                          22 Jan 2026 12:41
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
               storage   display    value
 variable name   type    format     label      variable label
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
 dpto            float   %9.0g                 
 i00             float   %9.0g                 
 i01             float   %9.0g                 
@@ -33,7 +33,7 @@ i06             float   %9.0g
 i07             float   %9.0g                 
 i08             float   %9.0g                 
 aniorec         float   %9.0g                 
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
 Sorted by: aniorec  dpto
 
 . 
@@ -58,7 +58,7 @@ Sorted by: aniorec  dpto
 . label variable i00 "Deflactor temporal INEI, Cusco (base 2025 = 1)"
 
 . save "$clean/deflactor_cusco.dta", replace
-file D:/Pobreza_Cusco/datos_clean/deflactor_cusco.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/deflactor_cusco.dta saved
 
 . 
 . *--------------------------------------------------------------
@@ -105,7 +105,7 @@ file D:/Pobreza_Cusco/datos_clean/deflactor_cusco.dta saved
 
 . 
 . save "$clean/base_unidad2.dta", replace
-file D:/Pobreza_Cusco/datos_clean/base_unidad2.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/base_unidad2.dta saved
 
 . 
 . *--------------------------------------------------------------
@@ -387,14 +387,14 @@ Gini 2019 = 0.347   Gini 2025 = 0.298   cambio = -0.049
 
               storage   display    value
 variable name   type    format     label      variable label
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
 factor07        double  %10.0g                Factor de expansión anual. Proyecciones cpv-2007
 
 . lookfor expansi
 
               storage   display    value
 variable name   type    format     label      variable label
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
 factor07        double  %10.0g                Factor de expansión anual. Proyecciones cpv-2007
 
 . restore
@@ -402,7 +402,7 @@ factor07        double  %10.0g                Factor de expansión anual. Proyec
 . 
 . log close
       name:  <unnamed>
-       log:  D:/Pobreza_Cusco/outputs/bitacora_entrega2.log
+       log:  D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/bitacora_entrega2.log
   log type:  text
- closed on:  29 Dec 2026, 17:30:23
-------------------------------------------------------------------------------------------------------------
+ closed on:  30 Dec 2026, 05:11:07
+--------------------------------------------------------------------------------------------------------------

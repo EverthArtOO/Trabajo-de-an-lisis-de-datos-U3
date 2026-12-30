@@ -1,7 +1,11 @@
-# Microdatos del INEI: son pesados (GitHub no acepta archivos de más de 100 MB)
-# y se descargan del portal oficial. Ver datos_raw/LEEME.md
+# Microdatos del INEI: se suben los .zip originales. Las bases descomprimidas no,
+# porque GitHub no acepta archivos de más de 100 MB. Ver datos_raw/LEEME.md
 datos_raw/*
 !datos_raw/LEEME.md
+!datos_raw/687-Modulo03.zip
+!datos_raw/687-Modulo34.zip
+!datos_raw/1031-Modulo03.zip
+!datos_raw/1031-Modulo34.zip
 
 # Bases generadas por el código: se recrean al ejecutar scripts/00_master.do
 datos_clean/*

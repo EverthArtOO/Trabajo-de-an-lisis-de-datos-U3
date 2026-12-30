@@ -25,6 +25,52 @@ global raw   "$root/datos_raw"
 global clean "$root/datos_clean"
 global out   "$root/outputs"
 
+*--- PASO 0: descomprimir las bases del INEI (solo la primera vez) ---
+* El repositorio guarda los .zip originales, porque las bases descomprimidas
+* superan el límite de 100 MB por archivo de GitHub.
+* Se trabaja dentro de datos_raw con nombres cortos: unzipfile puede fallar si
+* la ruta completa tiene tildes o eñes. Si falla, se usa el descompresor del
+* sistema operativo (tar en Windows 10/11 y Mac, unzip en Linux).
+capture program drop descomprime
+program define descomprime
+    args zip base
+    confirm file "`zip'"
+    display as text "Descomprimiendo `zip' ..."
+    capture unzipfile "`zip'", replace
+    local falla = _rc
+    capture confirm file "`base'"
+    if _rc | `falla' {
+        if "`c(os)'" == "Unix" {
+            shell unzip -o -q "`zip'"
+        }
+        else {
+            shell tar -xf "`zip'"
+        }
+    }
+    confirm file "`base'"
+end
+
+cd "$raw"
+foreach f in 687-Modulo34/sumaria-2019    687-Modulo03/enaho01a-2019-300 ///
+             1031-Modulo34/sumaria-2025   1031-Modulo03/enaho01a-2025-300 {
+    capture confirm file "`f'.dta"
+    if _rc {
+        local modulo = substr("`f'", 1, strpos("`f'", "/") - 1)
+        descomprime "`modulo'.zip" "`f'.dta"
+    }
+}
+
+* Deflactores del INEI: vienen en otro .zip dentro del módulo 34 de 2025
+local metod "ConstVarGasto-Metodologia actualizada_2025"
+cd "$raw/1031-Modulo34"
+capture mkdir "`metod'"
+cd "`metod'"
+capture confirm file "Gasto2025/Bases/deflactores_base2025_new.dta"
+if _rc {
+    descomprime "../`metod'.zip" "Gasto2025/Bases/deflactores_base2025_new.dta"
+}
+cd "$root"
+
 *--- BASE 1: Sumaria 2019 ---
 use "$raw/687-Modulo34/sumaria-2019.dta", clear
 describe, short

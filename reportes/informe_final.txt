@@ -555,7 +555,7 @@ El escenario más probable está entre la tendencia histórica y la proyección 
 
 ## Anexo: cómo reproducir este reporte
 
-1. Clonar o descargar el repositorio y colocar los microdatos del INEI en `datos_raw/` (ver `datos_raw/LEEME.md`).
+1. Clonar o descargar el repositorio. Los microdatos del INEI vienen en `datos_raw/` y se descomprimen solos la primera vez.
 2. Abrir Stata 16, fijar la carpeta del proyecto como carpeta de trabajo (*Archivo > Cambiar directorio de trabajo*) y ejecutar `scripts/00_master.do`. Todas las rutas son relativas a esa carpeta; no hay que editar ningún script. Se requiere internet para los paquetes de SSC y la API del BCRP.
 3. El master corre los scripts 01 a 08 en orden; el último compila `reportes/informe_final.txt` y genera este archivo, `reportes/informe_final.html`, con las imágenes incrustadas.
 

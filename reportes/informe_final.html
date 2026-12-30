@@ -68,7 +68,7 @@ footer { text-align: center; color: var(--gris); font-size: 13px; margin: 0 0 30
 <p class="sub">Informe final del proyecto integrador · Análisis de Datos Económicos</p>
 <p class="meta">Docente: Olga Vargas Zapata</p>
 <p class="meta">Aguilar Mamani, Deysi · Aguilar Moreano, Analia Nicole · Chilo Baez, Rubi Mariluz · Quispe Tacca, Everth Arturo</p>
-<span class="chip">Stata 16 · dyndoc</span><span class="chip">ENAHO – INEI</span><span class="chip">API – BCRP</span><span class="chip">Compilado el 29 Dec 2026, 17:30:41</span>
+<span class="chip">Stata 16 · dyndoc</span><span class="chip">ENAHO – INEI</span><span class="chip">API – BCRP</span><span class="chip">Compilado el 30 Dec 2026, 05:11:24</span>
 </div>
 <main>
 <div class="resumen">
@@ -131,9 +131,9 @@ El principal riesgo para estos avances es la inflación: en noviembre de 2026 la
 
 . describe, short
 
-Contains data from D:/Pobreza_Cusco/datos_clean/base_final_cusco.dta
+Contains data from D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/base_final_cusco.dta
   obs:         2,499                          ENAHO 2019 y 2025 - Hogares del Cusco - base depurada
- vars:            21                          29 Dec 2026 17:30
+ vars:            21                          30 Dec 2026 05:11
 Sorted by: 
 
 . tab anio
@@ -522,19 +522,19 @@ Summary for variables: infl_m
 </ul>
 <h2><a href="#anexo-cómo-reproducir-este-reporte" id="anexo-cómo-reproducir-este-reporte">Anexo: cómo reproducir este reporte</a></h2>
 <ol>
-<li>Clonar o descargar el repositorio y colocar los microdatos del INEI en <code>datos_raw/</code> (ver <code>datos_raw/LEEME.md</code>).</li>
+<li>Clonar o descargar el repositorio. Los microdatos del INEI vienen en <code>datos_raw/</code> y se descomprimen solos la primera vez.</li>
 <li>Abrir Stata 16, fijar la carpeta del proyecto como carpeta de trabajo (<em>Archivo &gt; Cambiar directorio de trabajo</em>) y ejecutar <code>scripts/00_master.do</code>. Todas las rutas son relativas a esa carpeta; no hay que editar ningún script. Se requiere internet para los paquetes de SSC y la API del BCRP.</li>
 <li>El master corre los scripts 01 a 08 en orden; el último compila <code>reportes/informe_final.txt</code> y genera este archivo, <code>reportes/informe_final.html</code>, con las imágenes incrustadas.</li>
 </ol>
 <details><summary>Código y resultados de Stata</summary>
 <pre><code>. * Versión de Stata y fecha de compilación
 . display &quot;Stata &quot; c(stata_version) &quot; - compilado el &quot; c(current_date) &quot; a las &quot; c(current_time)
-Stata 16 - compilado el 29 Dec 2026 a las 17:30:43
+Stata 16 - compilado el 30 Dec 2026 a las 05:11:25
 
 </code></pre>
 </details>
 </main>
-<footer>Reporte dinámico reproducible · Generado automáticamente con <code>dyndoc</code> desde <code>reportes/informe_final.txt</code> · UNSAAC, 29 Dec 2026</footer>
+<footer>Reporte dinámico reproducible · Generado automáticamente con <code>dyndoc</code> desde <code>reportes/informe_final.txt</code> · UNSAAC, 30 Dec 2026</footer>
 <script>
 (function () {
   var lista = document.getElementById("lista-indice");
