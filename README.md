@@ -31,6 +31,15 @@ El informe completo está en [`reportes/informe_final.html`](reportes/informe_fi
 - Estacionalidad: marzo es el mes con mayor inflación promedio (inicio del año escolar y lluvias).
 - Figuras 6, 7 y 8 en outputs/graficos.
 
+
+## Unidad III (b): pronóstico y backtesting
+
+- Modelos: Naive, Naive estacional, Holt-Winters (búsqueda en grilla de alfa, beta y gamma) y tendencia lineal + dummies estacionales.
+- Validación fuera de muestra: estimación 2010-2024 y prueba enero 2025 - noviembre 2026.
+- Mejor modelo a corto plazo (2025): Holt-Winters (MAPE 0,19 %). En todo el periodo de prueba: tendencia + dummies (MAPE 0,73 %).
+- Pronóstico a diciembre de 2027: entre 3,3 % y 6,2 %, frente al 2,0 % del BCRP.
+- Figuras 9 y 10 en outputs/graficos.
+  
 ## Estructura del repositorio
 
 ```
