@@ -8,8 +8,8 @@
 * SOFTWARE : Stata 16
 *==============================================================
 * INSTRUCCIONES PARA REPRODUCIR EL PROYECTO
-*  1. Clone o descargue el repositorio y coloque los microdatos del INEI
-*     en datos_raw/ (ver datos_raw/LEEME.md).
+*  1. Clone o descargue el repositorio. Los microdatos del INEI ya vienen
+*     en datos_raw (.zip) y se descomprimen solos la primera vez.
 *  2. En Stata: Archivo > Cambiar directorio de trabajo > elija la
 *     carpeta del proyecto. TODAS las rutas son relativas a esa carpeta:
 *     no hay que editar ningún script.
@@ -53,10 +53,19 @@ if "`faltan'" != "" {
     exit 601
 }
 
-* Verificación: ¿están los microdatos del INEI?
-capture confirm file "$root/datos_raw/687-Modulo34/sumaria-2019.dta"
-if _rc {
-    display as error _newline "Faltan los microdatos del INEI en datos_raw/."
+* Verificación: ¿están los microdatos del INEI (.zip o ya descomprimidos)?
+local sin_datos ""
+foreach f in 687-Modulo34/sumaria-2019    687-Modulo03/enaho01a-2019-300 ///
+             1031-Modulo34/sumaria-2025   1031-Modulo03/enaho01a-2025-300 {
+    local modulo = substr("`f'", 1, strpos("`f'", "/") - 1)
+    capture confirm file "$root/datos_raw/`f'.dta"
+    if _rc {
+        capture confirm file "$root/datos_raw/`modulo'.zip"
+        if _rc local sin_datos "`sin_datos' `modulo'.zip"
+    }
+}
+if "`sin_datos'" != "" {
+    display as error _newline "Faltan microdatos del INEI en datos_raw:`sin_datos'"
     display as error "Siga las instrucciones de datos_raw/LEEME.md y vuelva a ejecutar."
     exit 601
 }
