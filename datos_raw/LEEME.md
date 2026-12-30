@@ -2,6 +2,8 @@
 
 Los microdatos del INEI **no se suben a GitHub** porque son pesados. Cada integrante debe colocarlos en esta carpeta con la estructura exacta de abajo. Se pueden descargar del Portal de Microdatos del INEI o copiar de la carpeta compartida del grupo.
 
+**Descarga directa (recomendada):** [datos_raw.zip en Google Drive](https://drive.google.com/file/d/1PqXOxSehtBJ0_xXXVNc4YXGVaCCA8Q98/view?usp=sharing). Descomprima el archivo dentro de esta carpeta para obtener la estructura de abajo.
+
 ## Archivos necesarios
 
 ```
