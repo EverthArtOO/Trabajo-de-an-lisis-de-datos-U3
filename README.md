@@ -63,8 +63,9 @@ El informe completo está en [`reportes/informe_final.html`](reportes/informe_fi
 
 1. Clonar el repositorio (GitHub Desktop: *File > Clone repository*).
 2. Colocar los microdatos del INEI en `datos_raw/` según [`datos_raw/LEEME.md`](datos_raw/LEEME.md).
-3. Abrir Stata 16 y elegir la carpeta del repositorio como carpeta de trabajo: *Archivo > Cambiar directorio de trabajo*.
-4. Ejecutar `scripts/00_master.do`. Todas las rutas son relativas; no hay que editar ningún script.
+3. Descarga directa: [datos_raw.zip](https://drive.google.com/file/d/1PqXOxSehtBJ0_xXXVNc4YXGVaCCA8Q98/view?usp=sharing).
+4. Abrir Stata 16 y elegir la carpeta del repositorio como carpeta de trabajo: *Archivo > Cambiar directorio de trabajo*.
+5. Ejecutar `scripts/00_master.do`. Todas las rutas son relativas; no hay que editar ningún script.
 
 Requiere conexión a internet: se instalan los paquetes `ineqdeco`, `glcurve` y `estout` de SSC y se descarga el IPC desde la API del BCRP.
 
