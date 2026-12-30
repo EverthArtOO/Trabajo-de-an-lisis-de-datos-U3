@@ -1,8 +1,8 @@
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
       name:  <unnamed>
-       log:  D:/Pobreza_Cusco/outputs/bitacora_pronostico.log
+       log:  D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/bitacora_pronostico.log
   log type:  text
- opened on:  29 Dec 2026, 17:30:37
+ opened on:  30 Dec 2026, 05:11:19
 
 . 
 . *--------------------------------------------------------------
@@ -131,7 +131,7 @@ sum-of-squared residuals = 10.46038
 . tempfile hw_test
 
 . save `hw_test'
-file C:\Users\LENOVO\AppData\Local\Temp\ST_59e4_000002.tmp saved
+file C:\Users\LENOVO\AppData\Local\Temp\ST_1c1c_000002.tmp saved
 
 . restore
 
@@ -252,7 +252,7 @@ variable modelo was str20 now str22
 (3 real changes made)
 
 . save "$clean/metricas_pronostico.dta", replace
-file D:/Pobreza_Cusco/datos_clean/metricas_pronostico.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/metricas_pronostico.dta saved
 
 . display _newline "RMSE (puntos del índice) y MAPE (%) por modelo y periodo de prueba"
 
@@ -315,7 +315,8 @@ RMSE (puntos del índice) y MAPE (%) por modelo y periodo de prueba
 >        note("`fuente'")
 
 . graph export "$graf/fig9_backtesting.png", width(2000) replace
-(file D:/Pobreza_Cusco/outputs/graficos/fig9_backtesting.png written in PNG format)
+(file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/graficos/fig9_backtesting.png written in PNG 
+> format)
 
 . set dp period
 
@@ -354,7 +355,7 @@ sum-of-squared residuals = 17.49619
 . tempfile hw_final
 
 . save `hw_final'
-file C:\Users\LENOVO\AppData\Local\Temp\ST_59e4_000005.tmp saved
+file C:\Users\LENOVO\AppData\Local\Temp\ST_1c1c_000005.tmp saved
 
 . restore
 
@@ -504,17 +505,18 @@ td:  dic.2026 =  6.16 %    dic.2027 =  3.34 %    (proyección BCRP para 2027: 2,
 >        note("`fuente'")
 
 . graph export "$graf/fig10_pronostico.png", width(2000) replace
-(file D:/Pobreza_Cusco/outputs/graficos/fig10_pronostico.png written in PNG format)
+(file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/graficos/fig10_pronostico.png written in PNG 
+> format)
 
 . set dp period
 
 . 
 . save "$clean/pronosticos.dta", replace
-file D:/Pobreza_Cusco/datos_clean/pronosticos.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/pronosticos.dta saved
 
 . log close
       name:  <unnamed>
-       log:  D:/Pobreza_Cusco/outputs/bitacora_pronostico.log
+       log:  D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/bitacora_pronostico.log
   log type:  text
- closed on:  29 Dec 2026, 17:30:41
-------------------------------------------------------------------------------------------------------------
+ closed on:  30 Dec 2026, 05:11:24
+--------------------------------------------------------------------------------------------------------------

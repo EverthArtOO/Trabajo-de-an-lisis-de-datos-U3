@@ -1,8 +1,8 @@
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
       name:  <unnamed>
-       log:  D:/Pobreza_Cusco/outputs/bitacora_series.log
+       log:  D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/bitacora_series.log
   log type:  text
- opened on:  29 Dec 2026, 17:30:29
+ opened on:  30 Dec 2026, 05:11:13
 
 . 
 . *--------------------------------------------------------------
@@ -39,12 +39,12 @@ La descarga con Stata falló; se intenta con curl de Windows...
 . 
 . * La API separa las filas con la etiqueta <br>: se cambian por saltos de línea
 . filefilter "`archivo'" "$raw/ipc_paso1.txt", from("<br>") to("\n") replace
-(file D:/Pobreza_Cusco/datos_raw/ipc_paso1.txt was replaced)
+(file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_raw/ipc_paso1.txt was replaced)
 
 . 
 . * Cada fila viene como "Ene.2010","96.32": el separador "," se cambia por |
 . filefilter "$raw/ipc_paso1.txt" "$raw/ipc_bcrp.csv", from("\Q,\Q") to("|") replace
-(file D:/Pobreza_Cusco/datos_raw/ipc_bcrp.csv was replaced)
+(file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_raw/ipc_bcrp.csv was replaced)
 
 . 
 . * Importación (la fila 1 es el encabezado, por eso se lee desde la fila 2)
@@ -57,12 +57,12 @@ La descarga con Stata falló; se intenta con curl de Windows...
 Contains data
   obs:           203                          
  vars:             1                          
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
               storage   display    value
 variable name   type    format     label      variable label
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
 v1              str25   %25s                  
-------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------
 Sorted by: 
      Note: Dataset has changed since last saved.
 
@@ -270,7 +270,7 @@ The smoother applied was
 
 . 
 . save "$clean/ipc_mensual.dta", replace
-file D:/Pobreza_Cusco/datos_clean/ipc_mensual.dta saved
+file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/datos_clean/ipc_mensual.dta saved
 
 . 
 . *--------------------------------------------------------------
@@ -286,8 +286,8 @@ file D:/Pobreza_Cusco/datos_clean/ipc_mensual.dta saved
 
 . local fuente  "Fuente: BCRP, serie PN38705PM. Elaboración propia."
 
-. local meses `"relabel(1 "Ene" 2 "Feb" 3 "Mar" 4 "Abr" 5 "May" 6 "Jun" 7 "Jul" 8 "Ago" 9 "Set" 10 "Oct" 11 
-> "Nov" 12 "Dic")"'
+. local meses `"relabel(1 "Ene" 2 "Feb" 3 "Mar" 4 "Abr" 5 "May" 6 "Jun" 7 "Jul" 8 "Ago" 9 "Set" 10 "Oct" 11 "N
+> ov" 12 "Dic")"'
 
 . 
 . *--- Figura 6. Inflación a 12 meses y rango meta del BCRP ---
@@ -301,7 +301,8 @@ file D:/Pobreza_Cusco/datos_clean/ipc_mensual.dta saved
 >     legend(off) note("`fuente'")
 
 . graph export "$graf/fig6_inflacion_12m.png", width(2000) replace
-(file D:/Pobreza_Cusco/outputs/graficos/fig6_inflacion_12m.png written in PNG format)
+(file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/graficos/fig6_inflacion_12m.png written in PN
+> G format)
 
 . 
 . *--- Figura 7. Descomposición de la serie (4 paneles) ---
@@ -333,7 +334,8 @@ file D:/Pobreza_Cusco/datos_clean/ipc_mensual.dta saved
 >     note("`fuente'")
 
 . graph export "$graf/fig7_descomposicion.png", width(2400) replace
-(file D:/Pobreza_Cusco/outputs/graficos/fig7_descomposicion.png written in PNG format)
+(file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/graficos/fig7_descomposicion.png written in P
+> NG format)
 
 . 
 . *--- Figura 8. Patrón estacional de la inflación mensual ---
@@ -344,14 +346,15 @@ file D:/Pobreza_Cusco/datos_clean/ipc_mensual.dta saved
 >     subtitle("Promedio por mes, 2010-2026") note("`fuente'")
 
 . graph export "$graf/fig8_patron_estacional.png", width(2000) replace
-(file D:/Pobreza_Cusco/outputs/graficos/fig8_patron_estacional.png written in PNG format)
+(file D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/graficos/fig8_patron_estacional.png written i
+> n PNG format)
 
 . 
 . set dp period
 
 . log close
       name:  <unnamed>
-       log:  D:/Pobreza_Cusco/outputs/bitacora_series.log
+       log:  D:/analisispobreza/Trabajo-de-an-lisis-de-datos-U3/outputs/bitacora_series.log
   log type:  text
- closed on:  29 Dec 2026, 17:30:37
-------------------------------------------------------------------------------------------------------------
+ closed on:  30 Dec 2026, 05:11:19
+--------------------------------------------------------------------------------------------------------------
