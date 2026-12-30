@@ -1,0 +1,520 @@
+------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  D:/Pobreza_Cusco/outputs/bitacora_pronostico.log
+  log type:  text
+ opened on:  29 Dec 2026, 17:30:37
+
+. 
+. *--------------------------------------------------------------
+. * PROGRAMA AUXILIAR: búsqueda en grilla de los parámetros de Holt-Winters
+. *--------------------------------------------------------------
+. * Prueba combinaciones de alpha (nivel), beta (tendencia) y gamma
+. * (estacionalidad) y elige la que minimiza la suma de errores al
+. * cuadrado (RSS) de los pronósticos un paso adelante.
+. capture program drop hw_grid
+
+. program define hw_grid, rclass
+  1.     syntax varname
+  2.     local best = .
+  3.     foreach a of numlist 0.1(0.1)0.9 {
+  4.         foreach b of numlist 0.01 0.05 0.1 0.2 0.3 {
+  5.             foreach g of numlist 0.1(0.1)0.6 {
+  6.                 capture drop _hwtmp
+  7.                 quietly tssmooth shwinters _hwtmp = `varlist', ///
+>                         parms(`a' `b' `g') period(12)
+  8.                 tempvar e2
+  9.                 quietly gen double `e2' = (`varlist' - _hwtmp)^2 if _n > 12
+ 10.                 quietly summarize `e2'
+ 11.                 if r(sum) < `best' {
+ 12.                     local best = r(sum)
+ 13.                     local ba = `a'
+ 14.                     local bb = `b'
+ 15.                     local bg = `g'
+ 16.                 }
+ 17.                 drop `e2'
+ 18.             }
+ 19.         }
+ 20.     }
+ 21.     capture drop _hwtmp
+ 22.     return scalar alpha = `ba'
+ 23.     return scalar beta  = `bb'
+ 24.     return scalar gamma = `bg'
+ 25.     return scalar rss   = `best'
+ 26. end
+
+. 
+. use "$clean/ipc_mensual.dta", clear
+
+. keep fecha anio mes ipc infl_m infl_12
+
+. tsset fecha
+        time variable:  fecha, 2010m1 to 2026m11
+                delta:  1 month
+
+. 
+. *--------------------------------------------------------------
+. * PASO 1. MUESTRA DE ENTRENAMIENTO Y DE PRUEBA
+. *--------------------------------------------------------------
+. gen t      = fecha - tm(2010m1) + 1
+
+. gen ln_ipc = ln(ipc)
+
+. gen train  = (fecha <= tm(2024m12))
+
+. gen test   = (fecha >= tm(2025m1))
+
+. label variable train "Entrenamiento: ene.2010-dic.2024"
+
+. label variable test  "Prueba: ene.2025-nov.2026"
+
+. tab train test
+
+Entrenamie |
+      nto: |        Prueba:
+ene.2010-d |   ene.2025-nov.2026
+   ic.2024 |         0          1 |     Total
+-----------+----------------------+----------
+         0 |         0         23 |        23 
+         1 |       180          0 |       180 
+-----------+----------------------+----------
+     Total |       180         23 |       203 
+
+. 
+. *--------------------------------------------------------------
+. * PASO 2. MODELOS (estimados SOLO con la muestra de entrenamiento)
+. *--------------------------------------------------------------
+. * 2a. Naive: el pronóstico es el último valor observado (dic. 2024)
+. quietly summarize ipc if fecha == tm(2024m12)
+
+. local yT = r(mean)
+
+. gen f_naive = `yT' if test
+(180 missing values generated)
+
+. 
+. * 2b. Naive estacional: cada mes toma el valor del mismo mes de 2024
+. egen ipc_2024 = max(cond(anio == 2024, ipc, .)), by(mes)
+
+. gen f_snaive = ipc_2024 if test
+(180 missing values generated)
+
+. 
+. * 2c. Holt-Winters estacional con parámetros de la búsqueda en grilla
+. preserve
+
+. keep if train
+(23 observations deleted)
+
+. hw_grid ipc
+
+. local a = r(alpha)
+
+. local b = r(beta)
+
+. local g = r(gamma)
+
+. display _newline "Holt-Winters (entrenamiento): alpha = `a'   beta = `b'   gamma = `g'"
+
+Holt-Winters (entrenamiento): alpha = .9   beta = .2   gamma = .6
+
+. tssmooth shwinters hw = ipc, parms(`a' `b' `g') period(12) forecast(23)
+
+Specified weights:
+                   alpha = 0.9000
+                    beta = 0.2000
+                   gamma = 0.6000
+sum-of-squared residuals = 10.46038 
+ root mean squared error = .2410669 
+
+. keep fecha hw
+
+. tempfile hw_test
+
+. save `hw_test'
+file C:\Users\LENOVO\AppData\Local\Temp\ST_59e4_000002.tmp saved
+
+. restore
+
+. merge 1:1 fecha using `hw_test', nogenerate
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               203  
+    -----------------------------------------
+
+. tsset fecha
+        time variable:  fecha, 2010m1 to 2026m11
+                delta:  1 month
+
+. gen f_hw = hw if test
+(180 missing values generated)
+
+. 
+. * 2d. Tendencia lineal + dummies estacionales (en logaritmos),
+. *     con corrección de nivel: se ancla al último dato observado (dic. 2024)
+. regress ln_ipc c.t i.mes if train
+
+      Source |       SS           df       MS      Number of obs   =       180
+-------------+----------------------------------   F(12, 167)      =    589.69
+       Model |   3.5362758        12   .29468965   Prob > F        =    0.0000
+    Residual |  .083456117       167  .000499737   R-squared       =    0.9769
+-------------+----------------------------------   Adj R-squared   =    0.9753
+       Total |  3.61973192       179  .020221966   Root MSE        =    .02235
+
+------------------------------------------------------------------------------
+      ln_ipc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+           t |   .0026971   .0000321    83.92   0.000     .0026337    .0027606
+             |
+         mes |
+          2  |  -.0001013   .0081629    -0.01   0.990     -.016217    .0160145
+          3  |   .0053545   .0081631     0.66   0.513    -.0107616    .0214707
+          4  |   .0050202   .0081634     0.61   0.539    -.0110965     .021137
+          5  |   .0038332   .0081638     0.47   0.639    -.0122844    .0199508
+          6  |    .002934   .0081644     0.36   0.720    -.0131847    .0190527
+          7  |   .0046132   .0081651     0.56   0.573     -.011507    .0207333
+          8  |   .0054404   .0081659     0.67   0.506    -.0106813    .0215622
+          9  |    .004319   .0081669     0.53   0.598    -.0118046    .0204426
+         10  |   .0024434   .0081679     0.30   0.765    -.0136823    .0185692
+         11  |   .0010288   .0081691     0.13   0.900    -.0150994    .0171569
+         12  |   .0013733   .0081705     0.17   0.867    -.0147575     .017504
+             |
+       _cons |    4.23099   .0063858   662.56   0.000     4.218383    4.243597
+------------------------------------------------------------------------------
+
+. predict ln_td, xb
+
+. quietly summarize ipc if fecha == tm(2024m12)
+
+. local obs = r(mean)
+
+. quietly summarize ln_td if fecha == tm(2024m12)
+
+. local ajuste = `obs' / exp(r(mean))
+
+. display "Corrección de nivel (observado / ajustado en dic. 2024) = " %6.4f `ajuste'
+Corrección de nivel (observado / ajustado en dic. 2024) = 1.0201
+
+. gen f_td = exp(ln_td) * `ajuste' if test
+(180 missing values generated)
+
+. 
+. *--------------------------------------------------------------
+. * PASO 3. VALIDACIÓN FUERA DE MUESTRA (BACKTESTING): RMSE Y MAPE
+. *--------------------------------------------------------------
+. tempname h
+
+. postfile `h' str20 modelo str10 periodo rmse mape ///
+>          using "$clean/metricas_pronostico.dta", replace
+
+. foreach v in naive snaive hw td {
+  2.     gen e2_`v'  = (ipc - f_`v')^2
+  3.     gen ape_`v' = 100 * abs(ipc - f_`v') / ipc
+  4.     foreach p in "2025-2026" "2025" "2026" {
+  5.         if "`p'" == "2025-2026" local cond "test"
+  6.         if "`p'" == "2025"      local cond "test & anio == 2025"
+  7.         if "`p'" == "2026"      local cond "test & anio == 2026"
+  8.         quietly summarize e2_`v' if `cond'
+  9.         local rmse = sqrt(r(mean))
+ 10.         quietly summarize ape_`v' if `cond'
+ 11.         local mape = r(mean)
+ 12.         post `h' ("`v'") ("`p'") (`rmse') (`mape')
+ 13.     }
+ 14. }
+(180 missing values generated)
+(180 missing values generated)
+(180 missing values generated)
+(180 missing values generated)
+(180 missing values generated)
+(180 missing values generated)
+(180 missing values generated)
+(180 missing values generated)
+
+. postclose `h'
+
+. 
+. preserve
+
+. use "$clean/metricas_pronostico.dta", clear
+
+. replace modelo = "1. Naive"               if modelo == "naive"
+(3 real changes made)
+
+. replace modelo = "2. Naive estacional"    if modelo == "snaive"
+(3 real changes made)
+
+. replace modelo = "3. Holt-Winters"        if modelo == "hw"
+(3 real changes made)
+
+. replace modelo = "4. Tendencia + dummies" if modelo == "td"
+variable modelo was str20 now str22
+(3 real changes made)
+
+. save "$clean/metricas_pronostico.dta", replace
+file D:/Pobreza_Cusco/datos_clean/metricas_pronostico.dta saved
+
+. display _newline "RMSE (puntos del índice) y MAPE (%) por modelo y periodo de prueba"
+
+RMSE (puntos del índice) y MAPE (%) por modelo y periodo de prueba
+
+. table modelo periodo, contents(mean rmse mean mape) format(%6.2f)
+
+--------------------------------------------------------
+                       |             periodo            
+                modelo |      2025  2025-2026       2026
+-----------------------+--------------------------------
+              1. Naive |      1.32       4.31       6.08
+                       |      1.05       2.84       4.80
+                       | 
+   2. Naive estacional |      1.72       4.65       6.48
+                       |      1.48       3.29       5.27
+                       | 
+       3. Holt-Winters |      0.25       2.22       3.20
+                       |      0.19       1.24       2.39
+                       | 
+4. Tendencia + dummies |      1.25       1.11       0.93
+                       |      0.88       0.73       0.56
+--------------------------------------------------------
+
+. restore
+
+. 
+. *--------------------------------------------------------------
+. * PASO 4. GRÁFICO DEL BACKTESTING
+. *--------------------------------------------------------------
+. set scheme s1color
+
+. set dp comma
+
+. local azul    "0 114 178"
+
+. local naranja "230 159 0"
+
+. local verde   "0 158 115"
+
+. local morado  "204 121 167"
+
+. local fuente  "Fuente: BCRP, serie PN38705PM. Elaboración propia."
+
+. 
+. *--- Figura 9. Pronósticos frente a lo observado (2025-2026) ---
+. twoway (line ipc      fecha if fecha >= tm(2022m1), lcolor(black) lwidth(medthick))      ///
+>        (line f_naive  fecha if fecha >= tm(2022m1), lcolor("`morado'") lpattern(dash))    ///
+>        (line f_snaive fecha if fecha >= tm(2022m1), lcolor("`verde'") lpattern(shortdash)) ///
+>        (line f_hw     fecha if fecha >= tm(2022m1), lcolor("`azul'") lwidth(medthick))    ///
+>        (line f_td     fecha if fecha >= tm(2022m1), lcolor("`naranja'") lwidth(medthick)  ///
+>                       lpattern(longdash)),                                                ///
+>        xline(`=tm(2024m12)', lcolor(gs10))                                                ///
+>        xlabel(`=tm(2022m1)'(12)`=tm(2026m1)', format(%tmCCYY))                            ///
+>        ytitle("IPC (dic.2021 = 100)") xtitle("") ylabel(, angle(0))                       ///
+>        title("Backtesting: pronósticos vs. IPC observado")                                ///
+>        subtitle("Modelos estimados hasta dic. 2024; prueba ene. 2025 - nov. 2026")        ///
+>        legend(order(1 "Observado" 2 "Naive" 3 "Naive estacional"                          ///
+>                     4 "Holt-Winters" 5 "Tendencia + dummies") rows(2) size(small))        ///
+>        note("`fuente'")
+
+. graph export "$graf/fig9_backtesting.png", width(2000) replace
+(file D:/Pobreza_Cusco/outputs/graficos/fig9_backtesting.png written in PNG format)
+
+. set dp period
+
+. 
+. *--------------------------------------------------------------
+. * PASO 5. PRONÓSTICO FINAL CON TODA LA SERIE (hasta dic. 2027)
+. *--------------------------------------------------------------
+. * 5a. Holt-Winters con toda la muestra (nueva búsqueda en grilla), 13 meses adelante
+. preserve
+
+. keep fecha ipc
+
+. hw_grid ipc
+
+. local a = r(alpha)
+
+. local b = r(beta)
+
+. local g = r(gamma)
+
+. display _newline "Holt-Winters (muestra completa): alpha = `a'   beta = `b'   gamma = `g'"
+
+Holt-Winters (muestra completa): alpha = .9   beta = .2   gamma = .6
+
+. tssmooth shwinters hwf = ipc, parms(`a' `b' `g') period(12) forecast(13)
+
+Specified weights:
+                   alpha = 0.9000
+                    beta = 0.2000
+                   gamma = 0.6000
+sum-of-squared residuals = 17.49619 
+ root mean squared error = .2935781 
+
+. keep fecha hwf
+
+. tempfile hw_final
+
+. save `hw_final'
+file C:\Users\LENOVO\AppData\Local\Temp\ST_59e4_000005.tmp saved
+
+. restore
+
+. merge 1:1 fecha using `hw_final', nogenerate
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                            13
+        from master                         0  
+        from using                         13  
+
+    matched                               203  
+    -----------------------------------------
+
+. tsset fecha
+        time variable:  fecha, 2010m1 to 2027m12
+                delta:  1 month
+
+. replace anio = year(dofm(fecha))  if missing(anio)
+(13 real changes made)
+
+. replace mes  = month(dofm(fecha)) if missing(mes)
+(13 real changes made)
+
+. replace t    = fecha - tm(2010m1) + 1 if missing(t)
+(13 real changes made)
+
+. 
+. * 5b. Tendencia + dummies con toda la muestra, anclada al último dato (nov. 2026)
+. regress ln_ipc c.t i.mes
+
+      Source |       SS           df       MS      Number of obs   =       203
+-------------+----------------------------------   F(12, 190)      =    944.14
+       Model |  5.24231029        12  .436859191   Prob > F        =    0.0000
+    Residual |  .087913908       190  .000462705   R-squared       =    0.9835
+-------------+----------------------------------   Adj R-squared   =    0.9825
+       Total |  5.33022419       202  .026387248   Root MSE        =    .02151
+
+------------------------------------------------------------------------------
+      ln_ipc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+           t |   .0027418   .0000258   106.28   0.000     .0026909    .0027927
+             |
+         mes |
+          2  |   .0000657   .0073781     0.01   0.993    -.0144878    .0146193
+          3  |   .0063752   .0073782     0.86   0.389    -.0081786     .020929
+          4  |   .0062105   .0073785     0.84   0.401    -.0083437    .0207648
+          5  |    .004673   .0073788     0.63   0.527    -.0098819    .0192278
+          6  |   .0037276   .0073792     0.51   0.614    -.0108281    .0182833
+          7  |    .005151   .0073797     0.70   0.486    -.0094057    .0197076
+          8  |   .0053872   .0073803     0.73   0.466    -.0091706     .019945
+          9  |   .0041113    .007381     0.56   0.578    -.0104479    .0186704
+         10  |   .0023709   .0073817     0.32   0.748    -.0121897    .0169316
+         11  |   .0014585   .0073826     0.20   0.844    -.0131038    .0160209
+         12  |   .0001449   .0074936     0.02   0.985    -.0146364    .0149262
+             |
+       _cons |   4.227815   .0057862   730.67   0.000     4.216402    4.239229
+------------------------------------------------------------------------------
+
+. predict ln_tdf, xb
+
+. quietly summarize ipc if fecha == tm(2026m11)
+
+. local obs = r(mean)
+
+. quietly summarize ln_tdf if fecha == tm(2026m11)
+
+. local ajuste = `obs' / exp(r(mean))
+
+. display "Corrección de nivel (observado / ajustado en nov. 2026) = " %6.4f `ajuste'
+Corrección de nivel (observado / ajustado en nov. 2026) = 1.0255
+
+. gen tdf = exp(ln_tdf) * `ajuste'
+
+. 
+. * 5c. Inflación a 12 meses: dato observado hasta nov. 2026 y pronóstico después
+. gen y_hw = cond(!missing(ipc), ipc, hwf)
+
+. gen y_td = cond(!missing(ipc), ipc, tdf)
+
+. gen pi12_hw = 100 * (y_hw / L12.y_hw - 1)
+(12 missing values generated)
+
+. gen pi12_td = 100 * (y_td / L12.y_td - 1)
+(12 missing values generated)
+
+. label variable pi12_hw "Inflación 12 meses proyectada - Holt-Winters"
+
+. label variable pi12_td "Inflación 12 meses proyectada - Tendencia + dummies"
+
+. 
+. display _newline "Inflación en 12 meses proyectada (%)"
+
+Inflación en 12 meses proyectada (%)
+
+. list fecha pi12_hw pi12_td if fecha >= tm(2026m11), noobs sep(0)
+
+  +-------------------------------+
+  |   fecha    pi12_hw    pi12_td |
+  |-------------------------------|
+  | 2026m11    6.27143    6.27143 |
+  | 2026m12   6.442413   6.164154 |
+  |  2027m1   6.849834   6.338374 |
+  |  2027m2    6.80809   5.902774 |
+  |  2027m3   5.574013   4.382697 |
+  |  2027m4   5.396144   4.110041 |
+  |  2027m5    5.89679   4.403873 |
+  |  2027m6   6.107934   4.352901 |
+  |  2027m7   6.444384   4.490004 |
+  |  2027m8   6.915504    4.73165 |
+  |  2027m9   7.224319   4.762399 |
+  | 2027m10   6.990066   4.271492 |
+  | 2027m11   6.238381   3.344853 |
+  | 2027m12    6.24408   3.344848 |
+  +-------------------------------+
+
+. 
+. foreach m in hw td {
+  2.     quietly summarize pi12_`m' if fecha == tm(2026m12)
+  3.     local p26 = r(mean)
+  4.     quietly summarize pi12_`m' if fecha == tm(2027m12)
+  5.     local p27 = r(mean)
+  6.     display "`m':  dic.2026 = " %5.2f `p26' " %    dic.2027 = " %5.2f `p27' ///
+>             " %    (proyección BCRP para 2027: 2,0 %)"
+  7. }
+hw:  dic.2026 =  6.44 %    dic.2027 =  6.24 %    (proyección BCRP para 2027: 2,0 %)
+td:  dic.2026 =  6.16 %    dic.2027 =  3.34 %    (proyección BCRP para 2027: 2,0 %)
+
+. 
+. *--- Figura 10. Pronóstico de la inflación hasta dic. 2027 ---
+. set dp comma
+
+. twoway (line infl_12 fecha if fecha >= tm(2022m1), lcolor(black) lwidth(medthick))    ///
+>        (line pi12_hw fecha if fecha >= tm(2026m11), lcolor("`azul'") lwidth(medthick)  ///
+>                      lpattern(dash))                                                   ///
+>        (line pi12_td fecha if fecha >= tm(2026m11), lcolor("`naranja'")                ///
+>                      lwidth(medthick) lpattern(longdash)),                             ///
+>        yline(1 3, lpattern(dash) lcolor(gs8)) yline(2, lcolor(gs12))                   ///
+>        xline(`=tm(2026m11)', lcolor(gs10))                                             ///
+>        xlabel(`=tm(2022m1)'(12)`=tm(2027m1)', format(%tmCCYY))                         ///
+>        ytitle("Variación % en 12 meses") xtitle("")                                    ///
+>        ylabel(, angle(0) format(%3,0f))                                                ///
+>        title("Pronóstico de la inflación hasta dic. 2027")                             ///
+>        subtitle("Lima Metropolitana. Líneas punteadas: rango meta BCRP (1 % a 3 %)")   ///
+>        legend(order(1 "Observada" 2 "Holt-Winters" 3 "Tendencia + dummies")            ///
+>               rows(1) size(small))                                                     ///
+>        note("`fuente'")
+
+. graph export "$graf/fig10_pronostico.png", width(2000) replace
+(file D:/Pobreza_Cusco/outputs/graficos/fig10_pronostico.png written in PNG format)
+
+. set dp period
+
+. 
+. save "$clean/pronosticos.dta", replace
+file D:/Pobreza_Cusco/datos_clean/pronosticos.dta saved
+
+. log close
+      name:  <unnamed>
+       log:  D:/Pobreza_Cusco/outputs/bitacora_pronostico.log
+  log type:  text
+ closed on:  29 Dec 2026, 17:30:41
+------------------------------------------------------------------------------------------------------------

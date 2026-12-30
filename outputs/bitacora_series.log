@@ -1,0 +1,357 @@
+------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  D:/Pobreza_Cusco/outputs/bitacora_series.log
+  log type:  text
+ opened on:  29 Dec 2026, 17:30:29
+
+. 
+. *--------------------------------------------------------------
+. * PASO 1. DESCARGA AUTOMÁTICA DESDE LA API DEL BCRP
+. *--------------------------------------------------------------
+. * Serie PN38705PM: IPC Lima Metropolitana (índice dic.2021 = 100)
+. local url     "https://estadisticas.bcrp.gob.pe/estadisticas/series/api/PN38705PM/csv/2010-1/2026-11"
+
+. local archivo "$raw/ipc_bcrp_api.txt"
+
+. 
+. * Intento 1: descarga con Stata
+. capture copy "`url'" "`archivo'", replace
+
+. 
+. * Intento 2: si Stata no puede, se usa curl (incluido en Windows 10/11)
+. if _rc {
+.     display "La descarga con Stata falló; se intenta con curl de Windows..."
+La descarga con Stata falló; se intenta con curl de Windows...
+.     shell curl -s -L -o "`archivo'" "`url'"
+. }
+
+. 
+. * Verificación: el archivo debe existir
+. capture confirm file "`archivo'"
+
+. if _rc {
+.     display as error "No se pudo descargar la serie desde la API del BCRP."
+.     display as error "Alternativa: abrir la dirección en el navegador, guardar la"
+.     display as error "página como ipc_bcrp_api.txt en datos_raw y volver a correr."
+.     exit 601
+. }
+
+. 
+. * La API separa las filas con la etiqueta <br>: se cambian por saltos de línea
+. filefilter "`archivo'" "$raw/ipc_paso1.txt", from("<br>") to("\n") replace
+(file D:/Pobreza_Cusco/datos_raw/ipc_paso1.txt was replaced)
+
+. 
+. * Cada fila viene como "Ene.2010","96.32": el separador "," se cambia por |
+. filefilter "$raw/ipc_paso1.txt" "$raw/ipc_bcrp.csv", from("\Q,\Q") to("|") replace
+(file D:/Pobreza_Cusco/datos_raw/ipc_bcrp.csv was replaced)
+
+. 
+. * Importación (la fila 1 es el encabezado, por eso se lee desde la fila 2)
+. import delimited using "$raw/ipc_bcrp.csv", delimiter("|") varnames(nonames) ///
+>        rowrange(2) stringcols(_all) encoding("utf-8") clear
+(1 var, 203 obs)
+
+. describe
+
+Contains data
+  obs:           203                          
+ vars:             1                          
+------------------------------------------------------------------------------------------------------------
+              storage   display    value
+variable name   type    format     label      variable label
+------------------------------------------------------------------------------------------------------------
+v1              str25   %25s                  
+------------------------------------------------------------------------------------------------------------
+Sorted by: 
+     Note: Dataset has changed since last saved.
+
+. list in 1/5
+
+     +---------------------------+
+     |                        v1 |
+     |---------------------------|
+  1. | Ene.2010|69.7136816328321 |
+  2. | Feb.2010|69.9385138944542 |
+  3. | Mar.2010|70.1349097028041 |
+  4. | Abr.2010|70.1526941164795 |
+  5. |  May.2010|70.319559174288 |
+     +---------------------------+
+
+. 
+. * Limpieza: se quitan comillas, espacios y cualquier carácter extra
+. * Si las dos columnas vinieron juntas en v1, se separan por la barra |
+. capture confirm variable v2
+
+. if _rc {
+.     split v1, parse("|") generate(col)
+variables created as string: 
+col1  col2
+.     rename col1 periodo
+.     rename col2 ipc_txt
+.     drop v1
+. }
+
+. else {
+.     rename v1 periodo
+.     rename v2 ipc_txt
+. }
+
+. replace periodo = ustrtrim(subinstr(periodo, char(34), "", .))
+(0 real changes made)
+
+. replace ipc_txt = ustrregexra(ipc_txt, "[^0-9.,-]", "")
+(0 real changes made)
+
+. replace ipc_txt = subinstr(ipc_txt, ",", ".", .) if strpos(ipc_txt, ".") == 0
+(0 real changes made)
+
+. gen ipc = real(ipc_txt)
+
+. 
+. *--------------------------------------------------------------
+. * PASO 2. FECHA MENSUAL Y DECLARACIÓN DE SERIE DE TIEMPO
+. *--------------------------------------------------------------
+. * El periodo viene como "Ene.2010": mes en texto + año
+. gen mes_txt = lower(substr(periodo, 1, 3))
+
+. gen anio = real(ustrregexs(0)) if ustrregexm(periodo, "[0-9][0-9][0-9][0-9]")
+
+. gen mes  = .
+(203 missing values generated)
+
+. local i = 1
+
+. foreach m in ene feb mar abr may jun jul ago sep oct nov dic {
+  2.     replace mes = `i' if mes_txt == "`m'"
+  3.     local ++i
+  4. }
+(17 real changes made)
+(17 real changes made)
+(17 real changes made)
+(17 real changes made)
+(17 real changes made)
+(17 real changes made)
+(17 real changes made)
+(17 real changes made)
+(17 real changes made)
+(17 real changes made)
+(17 real changes made)
+(16 real changes made)
+
+. replace mes = 9 if mes_txt == "set"          // por si setiembre viene como "Set"
+(0 real changes made)
+
+. 
+. * Diagnóstico: muestra las filas que no se pudieron leer (si hay)
+. list periodo ipc_txt if missing(mes, anio, ipc)
+
+. drop if missing(mes, anio, ipc)
+(0 observations deleted)
+
+. assert _N >= 200
+
+. 
+. gen fecha = ym(anio, mes)
+
+. format fecha %tm
+
+. tsset fecha
+        time variable:  fecha, 2010m1 to 2026m11
+                delta:  1 month
+
+. label variable ipc "IPC Lima Metropolitana (dic.2021 = 100)"
+
+. 
+. *--------------------------------------------------------------
+. * PASO 3. TRANSFORMACIONES: INFLACIÓN MENSUAL Y A 12 MESES
+. *--------------------------------------------------------------
+. gen infl_m  = 100 * (ipc / L.ipc   - 1)
+(1 missing value generated)
+
+. gen infl_12 = 100 * (ipc / L12.ipc - 1)
+(12 missing values generated)
+
+. label variable infl_m  "Inflación mensual (%)"
+
+. label variable infl_12 "Inflación en 12 meses (%)"
+
+. tabstat infl_12, by(anio) stat(mean min max) format(%5.2f)
+
+Summary for variables: infl_12
+     by categories of: anio 
+
+    anio |      mean       min       max
+---------+------------------------------
+    2010 |         .         .         .
+    2011 |      3.37      2.17      4.74
+    2012 |      3.66      2.65      4.23
+    2013 |      2.80      2.31      3.28
+    2014 |      3.25      2.69      3.78
+    2015 |      3.54      2.77      4.40
+    2016 |      3.60      2.94      4.61
+    2017 |      2.81      1.36      3.97
+    2018 |      1.32      0.36      2.19
+    2019 |      2.14      1.85      2.73
+    2020 |      1.83      1.60      2.14
+    2021 |      3.97      2.38      6.43
+    2022 |      7.86      5.68      8.81
+    2023 |      6.31      3.24      8.66
+    2024 |      2.35      1.78      3.29
+    2025 |      1.50      1.11      1.85
+    2026 |      4.02      1.70      6.27
+---------+------------------------------
+   Total |      3.39      0.36      8.81
+----------------------------------------
+
+. 
+. *--------------------------------------------------------------
+. * PASO 4. DESCOMPOSICIÓN CLÁSICA MULTIPLICATIVA
+. *--------------------------------------------------------------
+. * 4a. Tendencia-ciclo: media móvil centrada 2x12
+. tssmooth ma tc = ipc, weights(0.5 1 1 1 1 1 <1> 1 1 1 1 1 0.5)
+The smoother applied was
+     (1/12)*[.5*x(t-6) + 1*x(t-5) + 1*x(t-4) + 1*x(t-3) + 1*x(t-2) + 1*x(t-1) + 1*x(t) + 1*x(t+1) +
+     1*x(t+2) + 1*x(t+3) + 1*x(t+4) + 1*x(t+5) + ...; x(t)= ipc
+
+. label variable tc "Tendencia-ciclo (media móvil 2x12)"
+
+. 
+. * 4b. Factores estacionales: promedio por mes de IPC / tendencia-ciclo
+. gen ratio = ipc / tc
+
+. egen fs = mean(ratio), by(mes)
+
+. quietly summarize fs if anio == 2011
+
+. replace fs = fs / r(mean)                   // los 12 factores promedian 1
+(203 real changes made)
+
+. gen est_pct = 100 * (fs - 1)
+
+. label variable est_pct "Efecto estacional (%)"
+
+. 
+. * 4c. Serie desestacionalizada, ciclo (filtro HP) e irregular
+. gen ipc_sa = ipc / fs
+
+. gen ln_sa  = ln(ipc_sa)
+
+. tsfilter hp ciclo = ln_sa, smooth(14400) trend(tend_hp)
+
+. replace ciclo = 100 * ciclo
+(203 real changes made)
+
+. label variable ciclo "Ciclo (% respecto de la tendencia HP)"
+
+. gen irr = 100 * (ratio / fs - 1)
+
+. label variable irr "Componente irregular (%)"
+
+. 
+. table mes, contents(mean est_pct) format(%6.3f)
+
+-------------------------
+      mes | mean(est_pct)
+----------+--------------
+        1 |        -0.367
+        2 |        -0.355
+        3 |         0.282
+        4 |         0.272
+        5 |         0.121
+        6 |         0.035
+        7 |         0.187
+        8 |         0.216
+        9 |         0.092
+       10 |        -0.077
+       11 |        -0.163
+       12 |        -0.244
+-------------------------
+
+. 
+. save "$clean/ipc_mensual.dta", replace
+file D:/Pobreza_Cusco/datos_clean/ipc_mensual.dta saved
+
+. 
+. *--------------------------------------------------------------
+. * PASO 5. GRÁFICOS
+. *--------------------------------------------------------------
+. set scheme s1color
+
+. set dp comma
+
+. local azul    "0 114 178"
+
+. local naranja "230 159 0"
+
+. local fuente  "Fuente: BCRP, serie PN38705PM. Elaboración propia."
+
+. local meses `"relabel(1 "Ene" 2 "Feb" 3 "Mar" 4 "Abr" 5 "May" 6 "Jun" 7 "Jul" 8 "Ago" 9 "Set" 10 "Oct" 11 
+> "Nov" 12 "Dic")"'
+
+. 
+. *--- Figura 6. Inflación a 12 meses y rango meta del BCRP ---
+. twoway (line infl_12 fecha, lcolor("`azul'") lwidth(medthick)),               ///
+>     yline(1 3, lpattern(dash) lcolor(gs8)) yline(2, lcolor(gs12))             ///
+>     ytitle("Variación % en 12 meses") xtitle("")                              ///
+>     ylabel(, angle(0) format(%3,0f))                                          ///
+>     xlabel(`=tm(2011m1)'(24)`=tm(2025m1)', format(%tmCCYY))                   ///
+>     title("Inflación anual en Lima Metropolitana, 2011-2026")                 ///
+>     subtitle("Líneas punteadas: rango meta del BCRP (1 % a 3 %)")             ///
+>     legend(off) note("`fuente'")
+
+. graph export "$graf/fig6_inflacion_12m.png", width(2000) replace
+(file D:/Pobreza_Cusco/outputs/graficos/fig6_inflacion_12m.png written in PNG format)
+
+. 
+. *--- Figura 7. Descomposición de la serie (4 paneles) ---
+. twoway (line ipc fecha, lcolor(gs10)) (line tc fecha, lcolor("`azul'") lwidth(medthick)), ///
+>     title("a) Serie original y tendencia-ciclo", size(medsmall))              ///
+>     legend(order(1 "IPC" 2 "Tendencia-ciclo") rows(1) size(small))            ///
+>     xlabel(`=tm(2010m1)'(48)`=tm(2026m1)', format(%tmCCYY) labsize(small))     ///
+>     ytitle("Índice") xtitle("") ylabel(, angle(0)) name(g1, replace) nodraw
+
+. graph bar (mean) est_pct if anio == 2011, over(mes, `meses' label(labsize(vsmall))) ///
+>     bar(1, color("`naranja'")) title("b) Factores estacionales", size(medsmall)) ///
+>     ytitle("% sobre la tendencia") ylabel(, angle(0) format(%4,2f))           ///
+>     name(g2, replace) nodraw
+
+. twoway (line ciclo fecha, lcolor("`azul'")), yline(0, lcolor(gs10))           ///
+>     title("c) Ciclo (filtro Hodrick-Prescott)", size(medsmall))               ///
+>     ytitle("% de la tendencia") xtitle("") ylabel(, angle(0) format(%3,1f))   ///
+>     xlabel(`=tm(2010m1)'(48)`=tm(2026m1)', format(%tmCCYY) labsize(small))     ///
+>     name(g3, replace) nodraw
+
+. twoway (line irr fecha, lcolor(gs8)), yline(0, lcolor(gs10))                  ///
+>     title("d) Componente irregular", size(medsmall))                          ///
+>     ytitle("%") xtitle("") ylabel(, angle(0) format(%3,1f))                   ///
+>     xlabel(`=tm(2010m1)'(48)`=tm(2026m1)', format(%tmCCYY) labsize(small))     ///
+>     name(g4, replace) nodraw
+
+. graph combine g1 g2 g3 g4, cols(2) xsize(8) ysize(6)                          ///
+>     title("Descomposición del IPC de Lima Metropolitana, 2010-2026")          ///
+>     note("`fuente'")
+
+. graph export "$graf/fig7_descomposicion.png", width(2400) replace
+(file D:/Pobreza_Cusco/outputs/graficos/fig7_descomposicion.png written in PNG format)
+
+. 
+. *--- Figura 8. Patrón estacional de la inflación mensual ---
+. graph bar (mean) infl_m, over(mes, `meses')                                    ///
+>     bar(1, color("`azul'")) blabel(bar, format(%4,2f) size(small))             ///
+>     ytitle("Inflación mensual promedio (%)") ylabel(, angle(0) format(%4,2f))  ///
+>     title("Patrón estacional de la inflación mensual")                         ///
+>     subtitle("Promedio por mes, 2010-2026") note("`fuente'")
+
+. graph export "$graf/fig8_patron_estacional.png", width(2000) replace
+(file D:/Pobreza_Cusco/outputs/graficos/fig8_patron_estacional.png written in PNG format)
+
+. 
+. set dp period
+
+. log close
+      name:  <unnamed>
+       log:  D:/Pobreza_Cusco/outputs/bitacora_series.log
+  log type:  text
+ closed on:  29 Dec 2026, 17:30:37
+------------------------------------------------------------------------------------------------------------

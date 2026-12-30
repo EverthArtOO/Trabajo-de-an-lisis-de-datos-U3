@@ -1,0 +1,597 @@
+<<dd_version: 2>>
+
+<<dd_do: quietly>>
+*---------------------------------------------------------------
+* CONFIGURACIÓN DEL REPORTE (bloque oculto)
+*---------------------------------------------------------------
+version 16
+set more off
+set linesize 110
+if "$root" == "" global root = subinstr("`c(pwd)'/..", "\", "/", .)
+global clean "$root/datos_clean"
+capture which ineqdeco
+if _rc ssc install ineqdeco
+capture which esttab
+if _rc ssc install estout
+<</dd_do>>
+
+<style>
+:root { --azul:#0b3d63; --azul2:#0072B2; --naranja:#E69F00; --gris:#5b6773; --fondo:#f4f6f9; }
+html  { scroll-behavior: smooth; }
+body  { font-family: "Segoe UI", Calibri, Arial, sans-serif; margin: 0; background: var(--fondo);
+        color: #1f2933; line-height: 1.6; font-size: 16px; }
+main  { max-width: 980px; margin: -40px auto 40px auto; background: #fff; padding: 36px 56px 48px 56px;
+        border-radius: 10px; box-shadow: 0 4px 24px rgba(11,61,99,.10); position: relative; }
+h1    { color: var(--azul); font-size: 1.7em; }
+h2    { color: var(--azul); font-size: 1.4em; margin-top: 2.2em; padding: 6px 0 6px 14px;
+        border-left: 6px solid var(--azul2); background: linear-gradient(90deg,#eaf3fb,#fff 70%); }
+h3    { color: var(--azul2); font-size: 1.12em; margin-top: 1.6em; }
+h1 a, h2 a, h3 a { color: inherit; text-decoration: none; }
+pre   { background: #f7f9fc; border: 1px solid #dde3ea; border-left: 4px solid var(--azul2); border-radius: 4px;
+        padding: 10px 12px; font-size: 12.5px; line-height: 1.35; overflow-x: auto; }
+code  { font-family: Consolas, "Courier New", monospace; font-size: .92em; }
+p code, li code { background: #eef2f7; padding: 1px 5px; border-radius: 3px; }
+img   { max-width: 100%; display: block; margin: 18px auto 4px auto; border: 1px solid #e3e8ee;
+        border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+img[alt*="Lorenz"] { max-width: 60%; }
+table.t { border-collapse: collapse; margin: 14px auto 6px auto; font-size: 14.5px; min-width: 60%;
+          box-shadow: 0 2px 10px rgba(0,0,0,.06); border-radius: 6px; overflow: hidden; }
+table.t th { background: var(--azul); color: #fff; padding: 8px 14px; text-align: center; font-weight: 600; }
+table.t td { border-bottom: 1px solid #e3e8ee; padding: 6px 14px; text-align: center; }
+table.t td:first-child { text-align: left; }
+table.t tr:nth-child(even) td { background: #fafbfd; }
+table.t tr.dest td { background: #eaf3fb; font-weight: bold; }
+.banner { background: linear-gradient(135deg, #072a45 0%, #0b3d63 55%, #0072B2 100%); color: #fff;
+          padding: 34px 20px 70px 20px; text-align: center; }
+.banner .inst { letter-spacing: .08em; font-size: 13px; opacity: .85; margin: 0; }
+.banner h1 { color: #fff; font-size: 2.0em; line-height: 1.25; max-width: 900px; margin: 18px auto 10px auto; border: 0; }
+.banner .sub { font-size: 1.05em; opacity: .92; margin: 0 0 18px 0; }
+.banner .meta { font-size: 14px; opacity: .85; margin: 3px 0; }
+.banner .chip { display: inline-block; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3);
+                border-radius: 20px; padding: 3px 12px; margin: 10px 4px 0 4px; font-size: 13px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 8px 0 22px 0; }
+.kpi  { border: 1px solid #e3e8ee; border-top: 4px solid var(--azul2); border-radius: 8px; padding: 12px 14px;
+        background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+.kpi.alerta { border-top-color: #D55E00; }
+.kpi .v { font-size: 1.9em; font-weight: 700; color: var(--azul); line-height: 1.1; }
+.kpi.alerta .v { color: #D55E00; }
+.kpi .l { font-size: 13px; color: var(--gris); margin-top: 4px; }
+.kpi .d { font-size: 13px; margin-top: 6px; font-weight: 600; color: #009E73; }
+.kpi.alerta .d { color: #D55E00; }
+.fuente { font-size: 12.5px; color: var(--gris); text-align: center; margin-top: 2px; font-style: italic; }
+.caja { background: #fff8e6; border-left: 5px solid var(--naranja); padding: 12px 18px; margin: 16px 0; border-radius: 4px; }
+.resumen { background: #eaf3fb; border-left: 5px solid var(--azul2); padding: 14px 20px; margin: 16px 0; border-radius: 4px; }
+#indice { background: var(--fondo); border: 1px solid #e3e8ee; border-radius: 8px; padding: 12px 22px; margin: 18px 0; }
+#indice b { color: var(--azul); }
+#indice ol { columns: 2; margin: 8px 0 0 0; padding-left: 20px; }
+#indice a { color: var(--azul2); text-decoration: none; }
+#indice a:hover { text-decoration: underline; }
+details { margin: 12px 0; border: 1px solid #dde3ea; border-radius: 6px; background: #fbfcfe; }
+details > summary { cursor: pointer; padding: 8px 14px; color: var(--azul2); font-weight: 600; font-size: 14px; list-style: none; }
+details > summary::before { content: "\25B8  "; }
+details[open] > summary::before { content: "\25BE  "; }
+details > summary:hover { background: #eef4fa; }
+details pre { margin: 0 10px 10px 10px; }
+.botones { text-align: right; font-size: 13px; }
+.botones button { background: #fff; border: 1px solid var(--azul2); color: var(--azul2); border-radius: 4px;
+                  padding: 4px 10px; cursor: pointer; margin-left: 6px; }
+footer { text-align: center; color: var(--gris); font-size: 13px; margin: 0 0 30px 0; }
+@media print { body { background: #fff; } main { box-shadow: none; margin: 0; } .botones, #indice { display: none; } }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } main { padding: 24px; } }
+</style>
+
+<div class="banner">
+<p class="inst">UNIVERSIDAD NACIONAL DE SAN ANTONIO ABAD DEL CUSCO · FACULTAD DE ECONOMÍA</p>
+<h1>Características del hogar y pobreza monetaria en la región Cusco: evidencia de la ENAHO 2019 y 2025, y perspectivas de inflación al 2027</h1>
+<p class="sub">Informe final del proyecto integrador · Análisis de Datos Económicos</p>
+<p class="meta">Docente: Olga Vargas Zapata</p>
+<p class="meta">Aguilar Mamani, Deysi · Aguilar Moreano, Analia Nicole · Chilo Baez, Rubi Mariluz · Quispe Tacca, Everth Arturo</p>
+<span class="chip">Stata 16 · dyndoc</span><span class="chip">ENAHO – INEI</span><span class="chip">API – BCRP</span><span class="chip">Compilado el <<dd_display: c(current_date)>>, <<dd_display: c(current_time)>></span>
+</div>
+
+<main>
+
+<<dd_do: quietly>>
+*---------------------------------------------------------------
+* CÁLCULOS PARA EL TEXTO (bloque oculto): Unidades I y II
+*---------------------------------------------------------------
+use "$clean/base_unidad2.dta", clear
+count if anio == 2019
+scalar s_n19 = r(N)
+count if anio == 2025
+scalar s_n25 = r(N)
+foreach a in 2019 2025 {
+    summarize pobre [aw = facpob] if anio == `a'
+    scalar s_pp`a' = 100 * r(mean)
+    summarize pobre [aw = factor07] if anio == `a'
+    scalar s_ph`a' = 100 * r(mean)
+    summarize pobre_ext [aw = facpob] if anio == `a'
+    scalar s_pe`a' = 100 * r(mean)
+    summarize pobre [aw = facpob] if anio == `a' & rural == 1
+    scalar s_pr`a' = 100 * r(mean)
+    summarize pobre [aw = facpob] if anio == `a' & rural == 0
+    scalar s_pu`a' = 100 * r(mean)
+    summarize gasto_pc_real [aw = factor07] if anio == `a'
+    scalar s_g`a' = r(mean)
+    ineqdeco gasto_pc_real [aw = facpob] if anio == `a'
+    scalar s_gini`a' = r(gini)
+}
+scalar s_dg = 100 * (s_g2025 / s_g2019 - 1)
+
+* Pruebas de hipótesis en personas (diseño muestral)
+svyset psu [pweight = facpob], strata(estrato_anio) singleunit(centered)
+svy: regress pobre i.anio
+scalar s_p_pers = 2 * ttail(e(df_r), abs(_b[2025.anio] / _se[2025.anio]))
+svy, subpop(if rural == 1): regress pobre i.anio
+scalar s_p_rur = 2 * ttail(e(df_r), abs(_b[2025.anio] / _se[2025.anio]))
+<</dd_do>>
+
+<<dd_do: quietly>>
+*---------------------------------------------------------------
+* CÁLCULOS PARA EL TEXTO (bloque oculto): Unidad III
+*---------------------------------------------------------------
+use "$clean/ipc_mensual.dta", clear
+tsset fecha
+scalar s_nipc = _N
+summarize infl_12 if fecha == tm(2026m11)
+scalar s_pi_nov26 = r(mean)
+summarize infl_12 if fecha == tm(2025m12)
+scalar s_pi_dic25 = r(mean)
+summarize infl_12
+scalar s_pi_mean = r(mean)
+scalar s_pi_max  = r(max)
+summarize infl_m if fecha == tm(2026m3)
+scalar s_marzo26 = r(mean)
+preserve
+collapse (mean) infl_m, by(mes)
+gsort -infl_m
+scalar s_mesmax  = mes[1]
+scalar s_inflmax = infl_m[1]
+restore
+
+use "$clean/metricas_pronostico.dta", clear
+forvalues i = 1/`=_N' {
+    local m = substr(modelo[`i'], 1, 1)
+    local p = cond(periodo[`i'] == "2025", "a", cond(periodo[`i'] == "2026", "b", "t"))
+    scalar s_mape`m'`p' = mape[`i']
+    scalar s_rmse`m'`p' = rmse[`i']
+}
+
+use "$clean/pronosticos.dta", clear
+tsset fecha
+foreach v in hw td {
+    summarize f_`v' if fecha == tm(2025m11)
+    local base = r(mean)
+    summarize f_`v' if fecha == tm(2026m11)
+    scalar s_imp_`v' = 100 * (r(mean) / `base' - 1)
+    summarize pi12_`v' if fecha == tm(2026m12)
+    scalar s_d26_`v' = r(mean)
+    summarize pi12_`v' if fecha == tm(2027m12)
+    scalar s_d27_`v' = r(mean)
+}
+<</dd_do>>
+
+<div class="resumen">
+<b>Resumen ejecutivo.</b>
+Entre 2019 y 2025 la pobreza monetaria de las personas del Cusco bajó de <<dd_display: %-4,1f scalar(s_pp2019)>> % a <<dd_display: %-4,1f scalar(s_pp2025)>> % (p = <<dd_display: %-5,3f scalar(s_p_pers)>>, no significativa al 5 %), mientras que la pobreza rural cayó de <<dd_display: %-4,1f scalar(s_pr2019)>> % a <<dd_display: %-4,1f scalar(s_pr2025)>> % (p = <<dd_display: %-5,3f scalar(s_p_rur)>>, significativa al 1 %). El gasto real promedio no creció (<<dd_display: %-4,1f scalar(s_dg)>> %), pero se redistribuyó hacia los hogares de menor gasto: el coeficiente de Gini bajó de <<dd_display: %-5,3f scalar(s_gini2019)>> a <<dd_display: %-5,3f scalar(s_gini2025)>>. La educación del jefe de hogar es el factor más asociado con menor pobreza; el tamaño del hogar y la dependencia económica, con mayor pobreza.
+<br><br>
+El principal riesgo para estos avances es la inflación: en noviembre de 2026 la inflación a 12 meses llegó a <<dd_display: %-4,1f scalar(s_pi_nov26)>> %, muy por encima del rango meta del BCRP (1 % a 3 %). Nuestros modelos proyectan para diciembre de 2027 una inflación de <<dd_display: %-4,1f scalar(s_d27_hw)>> % (Holt-Winters) y <<dd_display: %-4,1f scalar(s_d27_td)>> % (tendencia y estacionalidad), frente al 2,0 % que proyecta el BCRP.
+</div>
+
+<div class="kpis">
+<div class="kpi"><div class="v"><<dd_display: %-4,1f scalar(s_pp2025)>> %</div><div class="l">Pobreza monetaria, personas (2025)</div><div class="d"><<dd_display: %-4,1f scalar(s_pp2025) - scalar(s_pp2019)>> pp frente a 2019</div></div>
+<div class="kpi"><div class="v"><<dd_display: %-4,1f scalar(s_pr2025)>> %</div><div class="l">Pobreza rural, personas (2025)</div><div class="d"><<dd_display: %-4,1f scalar(s_pr2025) - scalar(s_pr2019)>> pp (p = <<dd_display: %-5,3f scalar(s_p_rur)>>)</div></div>
+<div class="kpi"><div class="v"><<dd_display: %-5,3f scalar(s_gini2025)>></div><div class="l">Coeficiente de Gini del gasto real (2025)</div><div class="d"><<dd_display: %-6,3f scalar(s_gini2025) - scalar(s_gini2019)>> frente a 2019</div></div>
+<div class="kpi alerta"><div class="v"><<dd_display: %-3,1f scalar(s_pi_nov26)>> %</div><div class="l">Inflación a 12 meses, Lima (nov. 2026)</div><div class="d">Proyección 2027: <<dd_display: %-3,1f scalar(s_d27_td)>> % a <<dd_display: %-3,1f scalar(s_d27_hw)>> % (BCRP: 2,0 %)</div></div>
+</div>
+
+<div id="indice"><b>Contenido</b><ol id="lista-indice"></ol></div>
+
+<div class="botones">Código de Stata: <button onclick="todos(true)">Mostrar todo</button><button onclick="todos(false)">Ocultar todo</button></div>
+
+## 1. Planteamiento de la investigación
+
+### 1.1 Pregunta económica
+
+¿Qué características del hogar (tamaño, número de miembros por perceptor de ingreso, área de residencia y nivel educativo del jefe de hogar) se asocian con la probabilidad de que un hogar de la región Cusco sea pobre monetario, y cómo cambió esa situación entre 2019 y 2025? Como extensión de la Unidad III se pregunta además: ¿qué inflación cabe esperar hasta 2027 y qué implica para el poder adquisitivo de los hogares pobres?
+
+### 1.2 Hipótesis
+
+- **H1.** A mayor número de miembros por perceptor de ingreso, mayor probabilidad de que el hogar sea pobre.
+- **H2.** Los hogares rurales tienen mayor probabilidad de ser pobres que los urbanos.
+- **H3.** A mayor tamaño del hogar, mayor probabilidad de que el hogar sea pobre.
+- **H4.** A mayor nivel educativo del jefe de hogar, menor probabilidad de que el hogar sea pobre.
+
+### 1.3 Unidad de análisis, ámbito y periodo
+
+La unidad de análisis es el **hogar**, porque el INEI determina la pobreza monetaria comparando el gasto per cápita del hogar con la línea de pobreza. El ámbito es el departamento del Cusco (ubigeo 08). Se comparan dos cortes transversales independientes de la ENAHO anual: **2019**, último año completo antes de la pandemia, y **2025**, el más reciente disponible. Para la Unidad III se usa una serie mensual del IPC de enero de 2010 a noviembre de 2026.
+
+## 2. Datos, fuentes y metodología
+
+<table class="t">
+<tr><th>Fuente</th><th>Información</th><th>Uso en el proyecto</th></tr>
+<tr><td>INEI – ENAHO 2019 (código 687) y 2025 (código 1031)</td><td>Módulo 34 (Sumarias) y módulo 03 (Educación), formato .dta</td><td>Pobreza, gasto y características del hogar (Unidades I y II)</td></tr>
+<tr><td>INEI – Deflactores base 2025</td><td>Deflactor temporal del Cusco (i00)</td><td>Gasto en soles constantes de 2025</td></tr>
+<tr><td>BCRP – API de series estadísticas</td><td>IPC de Lima Metropolitana, serie PN38705PM (dic. 2021 = 100)</td><td>Series de tiempo y pronóstico (Unidad III)</td></tr>
+<tr><td>BCRP – Reportes de Inflación de dic. 2025 y dic. 2026</td><td>Proyección oficial de inflación</td><td>Punto de comparación de los pronósticos</td></tr>
+</table>
+
+**Decisiones metodológicas principales:**
+
+- **Diseño muestral.** Todas las estimaciones de la ENAHO usan `svy` con conglomerado-año (`psu`), estrato-año y factor de expansión. `factor07` expande hogares y `facpob` (= `factor07` × miembros) expande personas, que es la medida comparable con las cifras oficiales.
+- **Deflactación.** El gasto se expresa en soles de 2025 con el deflactor oficial del INEI para el Cusco (i00 = 0,7932 en 2019).
+- **Serie de inflación.** El BCRP no publica un IPC del Cusco en su API; se usa el IPC de Lima Metropolitana, que es el índice sobre el que el BCRP fija su meta de inflación. Se descarga automáticamente con la API, sin pasos manuales.
+- **Reproducibilidad.** Un solo archivo, `scripts/00_master.do`, ejecuta todo el proyecto de principio a fin y termina generando este reporte.
+
+<table class="t">
+<tr><th>Carpeta / archivo</th><th>Contenido</th></tr>
+<tr><td>datos_raw/</td><td>Microdatos del INEI y descarga del BCRP (no se modifican a mano)</td></tr>
+<tr><td>datos_clean/</td><td>Bases generadas por el código y diccionario de variables</td></tr>
+<tr><td>scripts/00_master.do</td><td>Ejecuta todo el proyecto en orden</td></tr>
+<tr><td>scripts/01 y 02</td><td>Unidad I: exploración y limpieza</td></tr>
+<tr><td>scripts/03, 04 y 05</td><td>Unidad II: indicadores, gráficos y modelos</td></tr>
+<tr><td>scripts/06 y 07</td><td>Unidad III: series de tiempo y pronóstico</td></tr>
+<tr><td>scripts/08_informe.do y reportes/</td><td>Este reporte dinámico (informe_final.txt → informe_final.html)</td></tr>
+<tr><td>outputs/</td><td>Bitácoras (.log), gráficos y tabla de regresiones</td></tr>
+</table>
+
+## 3. Unidad I: base de datos depurada
+
+La base final reúne los hogares del Cusco de ambos años, con la educación del jefe de hogar unida desde el módulo 03 (fusión 1:1) y los dos años apilados (fusión vertical). No hay hogares duplicados; los 48 hogares con gasto fuera del rango p1–p99 de su año se marcaron como atípicos y se conservaron. El diseño muestral se declara así:
+
+<details><summary>Código y resultados de Stata</summary>
+
+~~~~
+<<dd_do>>
+use "$clean/base_final_cusco.dta", clear
+describe, short
+tab anio
+svyset psu [pweight = factor07], strata(estrato_anio) singleunit(centered)
+<</dd_do>>
+~~~~
+
+</details>
+
+La muestra tiene <<dd_display: %-5.0f scalar(s_n19)>> hogares en 2019 y <<dd_display: %-5.0f scalar(s_n25)>> en 2025.
+
+## 4. Unidad II: indicadores, gráficos y modelos
+
+### 4.1 Incidencia de la pobreza
+
+<details><summary>Código y resultados de Stata</summary>
+
+~~~~
+<<dd_do>>
+use "$clean/base_unidad2.dta", clear
+svyset psu [pweight = facpob], strata(estrato_anio) singleunit(centered)
+svy: mean pobre pobre_ext, over(anio)
+<</dd_do>>
+~~~~
+
+</details>
+
+<table class="t">
+<tr><th>Indicador (%)</th><th>2019</th><th>2025</th><th>Variación (pp)</th></tr>
+<tr><td>Pobreza total – personas</td><td><<dd_display: %-4,1f scalar(s_pp2019)>></td><td><<dd_display: %-4,1f scalar(s_pp2025)>></td><td><<dd_display: %-4,1f scalar(s_pp2025) - scalar(s_pp2019)>></td></tr>
+<tr><td>Pobreza total – hogares</td><td><<dd_display: %-4,1f scalar(s_ph2019)>></td><td><<dd_display: %-4,1f scalar(s_ph2025)>></td><td><<dd_display: %-4,1f scalar(s_ph2025) - scalar(s_ph2019)>></td></tr>
+<tr><td>Pobreza extrema – personas</td><td><<dd_display: %-4,1f scalar(s_pe2019)>></td><td><<dd_display: %-4,1f scalar(s_pe2025)>></td><td><<dd_display: %-4,1f scalar(s_pe2025) - scalar(s_pe2019)>></td></tr>
+<tr><td>Pobreza urbana – personas</td><td><<dd_display: %-4,1f scalar(s_pu2019)>></td><td><<dd_display: %-4,1f scalar(s_pu2025)>></td><td><<dd_display: %-4,1f scalar(s_pu2025) - scalar(s_pu2019)>></td></tr>
+<tr class="dest"><td>Pobreza rural – personas</td><td><<dd_display: %-4,1f scalar(s_pr2019)>></td><td><<dd_display: %-4,1f scalar(s_pr2025)>></td><td><<dd_display: %-4,1f scalar(s_pr2025) - scalar(s_pr2019)>></td></tr>
+<tr><td>Gasto per cápita real (soles de 2025)</td><td><<dd_display: %-6,1f scalar(s_g2019)>></td><td><<dd_display: %-6,1f scalar(s_g2025)>></td><td><<dd_display: %-4,1f scalar(s_dg)>> %</td></tr>
+<tr><td>Coeficiente de Gini</td><td><<dd_display: %-5,3f scalar(s_gini2019)>></td><td><<dd_display: %-5,3f scalar(s_gini2025)>></td><td><<dd_display: %-6,3f scalar(s_gini2025) - scalar(s_gini2019)>></td></tr>
+</table>
+<p class="fuente">Fuente: INEI – ENAHO 2019 y 2025. Estimaciones ponderadas; cifras calculadas al generar este reporte.</p>
+
+La estimación de 2019 coincide con la cifra oficial del INEI para el Cusco (23 %). Para 2025 la cifra oficial reportada es 20,9 %, valor que cae dentro de nuestro intervalo de confianza al 95 %. La reducción de la pobreza se concentró en el **área rural**; la pobreza urbana no disminuyó.
+
+![Figura 1. Pobreza monetaria por área de residencia](../outputs/graficos/fig1_pobreza_area.png)
+<p class="fuente">Figura 1. Pobreza monetaria por área, 2019 y 2025. Fuente: INEI – ENAHO.</p>
+
+![Figura 2. Pobreza según educación del jefe](../outputs/graficos/fig2_pobreza_educacion.png)
+<p class="fuente">Figura 2. Pobreza según nivel educativo del jefe de hogar. Fuente: INEI – ENAHO.</p>
+
+### 4.2 Gasto real y desigualdad
+
+El gasto nominal subió alrededor de 25 % entre 2019 y 2025, pero casi todo fue inflación: en términos reales el promedio no cambió. Sin embargo, el gasto real creció en la parte baja de la distribución (percentil 10: +12,2 %) y cayó en la parte alta (percentil 90: −11,0 %), por eso la pobreza y la desigualdad bajaron aunque el promedio no subió.
+
+![Figura 3. Distribución del gasto per cápita real](../outputs/graficos/fig3_cajas_gasto.png)
+<p class="fuente">Figura 3. Distribución del gasto per cápita real por área y año. Fuente: INEI – ENAHO.</p>
+
+![Figura 4. Curva de Lorenz](../outputs/graficos/fig4_lorenz.png)
+<p class="fuente">Figura 4. Curva de Lorenz del gasto per cápita real. Fuente: INEI – ENAHO.</p>
+
+### 4.3 Pruebas de hipótesis: significancia estadística y relevancia económica
+
+Las diferencias se contrastan con una regresión sobre una variable dummy bajo diseño muestral, equivalente a una prueba de diferencia de proporciones con errores estándar correctos para la encuesta (H0: diferencia = 0).
+
+<details><summary>Código y resultados de Stata</summary>
+
+~~~~
+<<dd_do>>
+* Pobreza de las personas, 2025 frente a 2019 (toda la región y solo rural)
+svy: regress pobre i.anio
+svy, subpop(if rural == 1): regress pobre i.anio
+<</dd_do>>
+~~~~
+
+</details>
+
+La caída de la pobreza total (p = <<dd_display: %-5,3f scalar(s_p_pers)>>) es **económicamente relevante**, porque equivale a decenas de miles de cusqueños, pero con unos 1 200 hogares por año no puede afirmarse con 95 % de confianza. La caída de la pobreza **rural** sí es estadísticamente significativa (p = <<dd_display: %-5,3f scalar(s_p_rur)>>).
+
+### 4.4 Modelos de regresión
+
+Se estiman cuatro modelos con diseño muestral: (1) regresión simple de la probabilidad de ser pobre; (2) modelo de probabilidad lineal múltiple; (3) logaritmo del gasto per cápita real, cuyos coeficientes son semielasticidades; y (4) el modelo 3 sin hogares atípicos, como prueba de robustez.
+
+<details open><summary>Código y resultados de Stata</summary>
+
+~~~~
+<<dd_do>>
+svyset psu [pweight = factor07], strata(estrato_anio) singleunit(centered)
+eststo clear
+quietly eststo m1: svy: regress pobre miembros_por_perceptor
+quietly eststo m2: svy: regress pobre miembros_por_perceptor mieperho rural i.educ_jefe i.anio
+quietly eststo m3: svy: regress log_gasto_pc_real miembros_por_perceptor mieperho rural i.educ_jefe i.anio
+quietly eststo m4: svy, subpop(if atipico == 0): regress log_gasto_pc_real miembros_por_perceptor mieperho rural i.educ_jefe i.anio
+esttab m1 m2 m3 m4, b(3) se(3) star(* 0.10 ** 0.05 *** 0.01) r2 label nobaselevels varwidth(34) modelwidth(13) mtitles("Pobre" "Pobre" "Log gasto" "Sin atípicos")
+<</dd_do>>
+~~~~
+
+</details>
+
+<<dd_do: quietly>>
+estimates restore m2
+scalar s_b_mpp = 100 * _b[miembros_por_perceptor]
+scalar s_b_tam = 100 * _b[mieperho]
+scalar s_b_rur = 100 * _b[rural]
+scalar s_b_sec = 100 * _b[3.educ_jefe]
+scalar s_b_sup = 100 * _b[4.educ_jefe]
+scalar s_r2_m2 = e(r2)
+estimates restore m3
+scalar s_e_mpp = 100 * (exp(_b[miembros_por_perceptor]) - 1)
+scalar s_e_rur = 100 * (exp(_b[rural]) - 1)
+scalar s_e_sup = 100 * (exp(_b[4.educ_jefe]) - 1)
+scalar s_r2_m3 = e(r2)
+<</dd_do>>
+
+**Interpretación (ceteris paribus):**
+
+- **H1 – se cumple.** Cada miembro adicional por perceptor aumenta en <<dd_display: %-4,1f scalar(s_b_mpp)>> puntos porcentuales la probabilidad de ser pobre y cambia el gasto per cápita real en <<dd_display: %-4,1f scalar(s_e_mpp)>> %.
+- **H3 – se cumple.** Cada miembro adicional en el hogar aumenta en <<dd_display: %-4,1f scalar(s_b_tam)>> puntos la probabilidad de ser pobre.
+- **H4 – se cumple con fuerza.** Frente a un jefe sin nivel educativo, la probabilidad de pobreza es <<dd_display: %-4,1f -scalar(s_b_sec)>> puntos menor con secundaria y <<dd_display: %-4,1f -scalar(s_b_sup)>> puntos menor con educación superior; con educación superior el gasto per cápita es <<dd_display: %-5,1f scalar(s_e_sup)>> % mayor.
+- **H2 – se cumple parcialmente.** Ser rural se asocia con un gasto <<dd_display: %-4,1f -scalar(s_e_rur)>> % menor, pero, al controlar por educación y composición del hogar, no aumenta significativamente la probabilidad de ser pobre (<<dd_display: %-4,1f scalar(s_b_rur)>> puntos). La desventaja rural opera en buena parte a través de la menor educación y de hogares más grandes; además, el INEI usa líneas de pobreza rurales más bajas.
+- **Ajuste.** El modelo de gasto explica el <<dd_display: %-3.0f 100*scalar(s_r2_m3)>> % de la variación del log del gasto; el de pobreza, el <<dd_display: %-3.0f 100*scalar(s_r2_m2)>> %, lo habitual en modelos de una variable binaria con datos de hogares. Al excluir los atípicos (modelo 4) los coeficientes casi no cambian.
+
+<div class="caja"><b>Correlación no es causalidad.</b> Son modelos de corte transversal: muestran asociaciones, no efectos causales. Por ejemplo, la educación del jefe puede estar correlacionada con factores no observados (tipo de empleo, redes, ubicación) que también influyen en el gasto.</div>
+
+![Figura 5. Miembros por perceptor y gasto](../outputs/graficos/fig5_dispersion_perceptores.png)
+<p class="fuente">Figura 5. Miembros por perceptor y gasto per cápita real. Fuente: INEI – ENAHO.</p>
+
+## 5. Unidad III: series de tiempo y pronóstico de la inflación
+
+### 5.1 Por qué la inflación importa para la pobreza
+
+La pobreza monetaria compara el gasto de los hogares con una línea de pobreza que se actualiza con los precios. Si los precios suben más rápido que los ingresos, el gasto real cae y más hogares quedan por debajo de la línea. Por eso, la inflación de 2026 es el principal riesgo para la reducción de la pobreza observada entre 2019 y 2025.
+
+### 5.2 La serie: IPC de Lima Metropolitana, 2010–2026
+
+El script `06_series.do` descarga la serie del BCRP mediante su API, la limpia y la declara como serie de tiempo mensual:
+
+<details><summary>Código y resultados de Stata</summary>
+
+~~~~
+<<dd_do>>
+use "$clean/ipc_mensual.dta", clear
+tsset fecha
+summarize ipc infl_m infl_12
+<</dd_do>>
+~~~~
+
+</details>
+
+La serie tiene <<dd_display: %-3.0f scalar(s_nipc)>> observaciones mensuales. La inflación a 12 meses promedió <<dd_display: %-3,1f scalar(s_pi_mean)>> % y alcanzó un máximo de <<dd_display: %-3,1f scalar(s_pi_max)>> % (2022). Tras cerrar 2025 en <<dd_display: %-3,1f scalar(s_pi_dic25)>> %, se aceleró en 2026 hasta <<dd_display: %-3,1f scalar(s_pi_nov26)>> % en noviembre. Solo en marzo de 2026 los precios subieron <<dd_display: %-3,1f scalar(s_marzo26)>> %. Según el BCRP, el choque se explica por el alza del petróleo y por la escasez de alimentos asociada al Fenómeno El Niño costero; la inflación sin alimentos, energía ni transporte se mantuvo alrededor de 2 %.
+
+![Figura 6. Inflación a 12 meses](../outputs/graficos/fig6_inflacion_12m.png)
+<p class="fuente">Figura 6. Inflación a 12 meses y rango meta del BCRP. Fuente: BCRP.</p>
+
+### 5.3 Descomposición: tendencia, estacionalidad, ciclo e irregularidad
+
+Se aplicó una descomposición clásica multiplicativa: la tendencia-ciclo se estimó con una media móvil centrada 2×12; los factores estacionales, como el promedio de cada mes del cociente entre el IPC y la tendencia; y el ciclo se separó de la tendencia de largo plazo con el filtro de Hodrick-Prescott (λ = 14 400, el valor estándar para datos mensuales).
+
+![Figura 7. Descomposición del IPC](../outputs/graficos/fig7_descomposicion.png)
+<p class="fuente">Figura 7. Descomposición del IPC. Fuente: BCRP.</p>
+
+<details><summary>Código y resultados de Stata</summary>
+
+~~~~
+<<dd_do>>
+* Inflación mensual promedio por mes del año (2010-2026)
+tabstat infl_m, by(mes) statistics(mean) format(%5.2f)
+<</dd_do>>
+~~~~
+
+</details>
+
+La estacionalidad es moderada. El mes con mayor inflación promedio es **<<dd_display: word("enero febrero marzo abril mayo junio julio agosto setiembre octubre noviembre diciembre", scalar(s_mesmax))>>** (<<dd_display: %-4,2f scalar(s_inflmax)>> % en promedio), por el inicio del año escolar (matrículas y pensiones) y las lluvias que encarecen alimentos.
+
+![Figura 8. Patrón estacional](../outputs/graficos/fig8_patron_estacional.png)
+<p class="fuente">Figura 8. Factores estacionales del IPC. Fuente: BCRP.</p>
+
+### 5.4 Modelos de pronóstico y validación fuera de muestra (backtesting)
+
+Los modelos se estimaron solo con datos de **enero de 2010 a diciembre de 2024** (180 meses) y se evaluaron con los **23 meses** de enero de 2025 a noviembre de 2026, que no usaron para estimarse:
+
+1. **Naive:** el pronóstico es el último valor observado.
+2. **Naive estacional:** cada mes repite el valor del mismo mes del año anterior.
+3. **Holt-Winters estacional:** suavizamiento exponencial con nivel, tendencia y estacionalidad. Los parámetros (α, β, γ) se eligieron con una búsqueda en grilla que minimiza el error de pronóstico un paso adelante.
+4. **Tendencia lineal + dummies estacionales** en logaritmos, anclado al último dato observado.
+
+<table class="t">
+<tr><th rowspan="2">Modelo</th><th colspan="2">2025</th><th colspan="2">2026 (ene.–nov.)</th><th colspan="2">Total (23 meses)</th></tr>
+<tr><th>RMSE</th><th>MAPE %</th><th>RMSE</th><th>MAPE %</th><th>RMSE</th><th>MAPE %</th></tr>
+<tr><td>1. Naive</td><td><<dd_display: %-4,2f scalar(s_rmse1a)>></td><td><<dd_display: %-4,2f scalar(s_mape1a)>></td><td><<dd_display: %-4,2f scalar(s_rmse1b)>></td><td><<dd_display: %-4,2f scalar(s_mape1b)>></td><td><<dd_display: %-4,2f scalar(s_rmse1t)>></td><td><<dd_display: %-4,2f scalar(s_mape1t)>></td></tr>
+<tr><td>2. Naive estacional</td><td><<dd_display: %-4,2f scalar(s_rmse2a)>></td><td><<dd_display: %-4,2f scalar(s_mape2a)>></td><td><<dd_display: %-4,2f scalar(s_rmse2b)>></td><td><<dd_display: %-4,2f scalar(s_mape2b)>></td><td><<dd_display: %-4,2f scalar(s_rmse2t)>></td><td><<dd_display: %-4,2f scalar(s_mape2t)>></td></tr>
+<tr><td>3. Holt-Winters</td><td><<dd_display: %-4,2f scalar(s_rmse3a)>></td><td><<dd_display: %-4,2f scalar(s_mape3a)>></td><td><<dd_display: %-4,2f scalar(s_rmse3b)>></td><td><<dd_display: %-4,2f scalar(s_mape3b)>></td><td><<dd_display: %-4,2f scalar(s_rmse3t)>></td><td><<dd_display: %-4,2f scalar(s_mape3t)>></td></tr>
+<tr><td>4. Tendencia + dummies</td><td><<dd_display: %-4,2f scalar(s_rmse4a)>></td><td><<dd_display: %-4,2f scalar(s_mape4a)>></td><td><<dd_display: %-4,2f scalar(s_rmse4b)>></td><td><<dd_display: %-4,2f scalar(s_mape4b)>></td><td><<dd_display: %-4,2f scalar(s_rmse4t)>></td><td><<dd_display: %-4,2f scalar(s_mape4t)>></td></tr>
+</table>
+<p class="fuente">RMSE en puntos del índice; MAPE en %. Calculado en 07_pronostico.do y leído al generar este reporte.</p>
+
+![Figura 9. Backtesting](../outputs/graficos/fig9_backtesting.png)
+<p class="fuente">Figura 9. Pronósticos frente al IPC observado, 2025–2026. Fuente: BCRP.</p>
+
+**Lectura de los resultados:**
+
+- Ambos modelos ingenuos son los peores, porque suponen que los precios no suben; sirven como línea de base, y Holt-Winters y tendencia + dummies los superan.
+- **A corto plazo (2025) gana Holt-Winters** (MAPE <<dd_display: %-4,2f scalar(s_mape3a)>> %): ese año la inflación fue baja y estable, y el modelo la siguió casi sin error.
+- **En el periodo completo gana tendencia + dummies** (MAPE <<dd_display: %-4,2f scalar(s_mape4t)>> %). Pero no "predijo" el choque de 2026: en 2025 sobreestimó los precios, porque proyecta la inflación histórica (~3,3 % anual), y en 2026 el salto de precios devolvió el IPC a esa tendencia. El error bajó por coincidencia, no por anticipación.
+
+### 5.5 Comparación con las proyecciones del BCRP
+
+En su Reporte de Inflación de diciembre de 2025, el BCRP proyectó una inflación de **2,0 %** para 2026. Entre noviembre de 2025 y noviembre de 2026, los modelos estimados hasta 2024 implicaban:
+
+<table class="t">
+<tr><th>Inflación nov. 2025 – nov. 2026</th><th>%</th></tr>
+<tr><td>Holt-Winters (backtesting)</td><td><<dd_display: %-4,1f scalar(s_imp_hw)>></td></tr>
+<tr><td>Tendencia + dummies (backtesting)</td><td><<dd_display: %-4,1f scalar(s_imp_td)>></td></tr>
+<tr><td>BCRP, Reporte de Inflación dic. 2025 (para 2026)</td><td>2,0</td></tr>
+<tr class="dest"><td>Observada</td><td><<dd_display: %-4,1f scalar(s_pi_nov26)>></td></tr>
+</table>
+
+**Ningún pronóstico anticipó el choque de 2026**, ni los modelos estadísticos ni el BCRP: fue un choque de oferta (petróleo y El Niño) que no está en la historia de la serie. Es la principal limitación de los métodos univariados.
+
+### 5.6 Pronóstico al 2027
+
+Con toda la muestra (hasta noviembre de 2026) se proyectaron 13 meses adelante, hasta diciembre de 2027:
+
+![Figura 10. Pronóstico de la inflación](../outputs/graficos/fig10_pronostico.png)
+<p class="fuente">Figura 10. Pronóstico de la inflación a 12 meses hasta dic. 2027. Fuente: BCRP.</p>
+
+<details open><summary>Código y resultados de Stata</summary>
+
+~~~~
+<<dd_do>>
+use "$clean/pronosticos.dta", clear
+format pi12_hw pi12_td %5.2f
+list fecha pi12_hw pi12_td if fecha >= tm(2026m11), noobs sep(0)
+<</dd_do>>
+~~~~
+
+</details>
+
+<<dd_do: quietly>>
+* Figura 11 (se genera al compilar este reporte): pronósticos frente al BCRP
+use "$clean/pronosticos.dta", clear
+keep fecha infl_12 pi12_hw pi12_td
+keep if fecha >= tm(2024m1)
+set dp comma
+local x26 = tm(2026m12)
+local x27 = tm(2027m12)
+twoway (line infl_12 fecha, lcolor(black) lwidth(medthick))                                     ///
+       (line pi12_hw fecha if fecha >= tm(2026m11), lcolor("0 114 178") lwidth(medthick) lpattern(dash)) ///
+       (line pi12_td fecha if fecha >= tm(2026m11), lcolor("230 159 0") lwidth(medthick) lpattern(longdash)) ///
+       (scatteri 6.8 `x26' 2.0 `x27', msymbol(D) msize(large) mcolor("213 94 0")),             ///
+       text(7.5 `x26' "BCRP: 6,8 %", color("213 94 0") size(small) placement(w))               ///
+       text(2.0 `x27' "BCRP: 2,0 %  ", color("213 94 0") size(small) placement(w))             ///
+       yline(1 3, lpattern(dash) lcolor(gs8)) xline(`=tm(2026m11)', lcolor(gs10))                ///
+       xlabel(`=tm(2024m1)'(12)`=tm(2027m1)', format(%tmCCYY))                                 ///
+       ylabel(0(2)8, angle(0) format(%3,0f)) ytitle("Variación % en 12 meses") xtitle("")        ///
+       title("Pronósticos de inflación frente al BCRP")                                         ///
+       subtitle("Lima Metropolitana; rombos: Reporte de Inflación del BCRP, dic. 2026")         ///
+       legend(order(1 "Observada" 2 "Holt-Winters" 3 "Tendencia + dummies" 4 "BCRP")           ///
+              rows(1) size(small))                                                               ///
+       note("Fuente: BCRP, serie PN38705PM y Reporte de Inflación (dic. 2026). Elaboración propia.")
+set dp period
+<</dd_do>>
+
+<<dd_graph: saving("fig11_comparacion_bcrp.png") replace alt("Figura 11. Pronósticos frente al BCRP") width(900)>>
+<p class="fuente">Figura 11. Pronósticos de los modelos y proyección del BCRP. Gráfico generado al compilar este reporte.</p>
+
+<table class="t">
+<tr><th>Inflación a 12 meses (%)</th><th>Dic. 2026</th><th>Dic. 2027</th></tr>
+<tr><td>Holt-Winters</td><td><<dd_display: %-4,1f scalar(s_d26_hw)>></td><td><<dd_display: %-4,1f scalar(s_d27_hw)>></td></tr>
+<tr><td>Tendencia + dummies</td><td><<dd_display: %-4,1f scalar(s_d26_td)>></td><td><<dd_display: %-4,1f scalar(s_d27_td)>></td></tr>
+<tr class="dest"><td>BCRP – Reporte de Inflación dic. 2026</td><td>6,8</td><td>2,0</td></tr>
+</table>
+
+Para diciembre de 2026 los modelos (≈ 6,2 % a 6,4 %) están cerca de lo que espera el BCRP (6,8 %). La gran diferencia está en **2027**:
+
+- **Holt-Winters** proyecta que la inflación **se mantiene alta** (alrededor de <<dd_display: %-3,0f scalar(s_d27_hw)>> %), porque da mucho peso a los datos recientes (α alto) y extrapola el choque.
+- **Tendencia + dummies** la lleva hacia su **promedio histórico** (<<dd_display: %-3,1f scalar(s_d27_td)>> %). Las caídas bruscas de 2027 son un **efecto base**: cuando el salto de marzo de 2026 sale de la comparación anual, la inflación a 12 meses baja de golpe.
+- El **BCRP** espera que vuelva a **2 %**, porque supone que el choque es transitorio y considera la respuesta de la política monetaria: subió su tasa de referencia a 4,5 % en noviembre de 2026. Ningún modelo univariado incorpora esa información.
+
+El escenario más probable está entre la tendencia histórica y la proyección del BCRP, pero Holt-Winters muestra el **escenario de riesgo**: si los choques persisten, la inflación seguiría fuera del rango meta durante 2027.
+
+## 6. Conclusiones
+
+1. Entre 2019 y 2025 la pobreza de las personas del Cusco bajó de <<dd_display: %-4,1f scalar(s_pp2019)>> % a <<dd_display: %-4,1f scalar(s_pp2025)>> %, pero la reducción solo es estadísticamente significativa en el área rural, donde la pobreza cayó <<dd_display: %-4,1f scalar(s_pr2019) - scalar(s_pr2025)>> puntos.
+2. El gasto real promedio no creció, pero se redistribuyó hacia los hogares de menor gasto: la desigualdad bajó (Gini de <<dd_display: %-5,3f scalar(s_gini2019)>> a <<dd_display: %-5,3f scalar(s_gini2025)>>).
+3. La educación del jefe de hogar es el factor más asociado con menor pobreza y mayor gasto (H4). El tamaño del hogar (H3) y la dependencia económica (H1) se asocian con mayor pobreza. La desventaja rural (H2) se explica en gran parte por esas variables.
+4. La inflación de 2026 (<<dd_display: %-3,1f scalar(s_pi_nov26)>> % a noviembre), concentrada en alimentos y energía, amenaza los avances, porque esos bienes pesan más en la canasta de los hogares pobres.
+5. Ningún modelo, ni el BCRP, anticipó el choque de 2026. Para 2027 los modelos proyectan entre <<dd_display: %-3,1f scalar(s_d27_td)>> % y <<dd_display: %-3,1f scalar(s_d27_hw)>> %, por encima del 2 % del BCRP: el riesgo de que la inflación siga fuera del rango meta es real.
+
+## 7. Recomendaciones de política
+
+- **Proteger el poder adquisitivo de los hogares pobres.** Los programas de transferencias con montos fijos en soles (por ejemplo, Juntos y Pensión 65) pierden valor real con la inflación; conviene revisar sus montos y reforzar la asistencia alimentaria mientras dure el choque de precios de alimentos.
+- **Priorizar el área rural y los hogares con alta dependencia económica.** Focalizar la protección social en hogares rurales grandes y con pocos perceptores de ingreso, que son los más vulnerables.
+- **Invertir en educación de adultos y capacitación técnica.** La educación del jefe es el factor con mayor asociación con menor pobreza; programas de alfabetización, culminación de secundaria y formación técnica en el Cusco tienen alto potencial.
+- **Prevenir los choques de oferta en alimentos.** Fortalecer planes de contingencia agrícola frente a El Niño y vigilar los precios de alimentos en los mercados del Cusco.
+- **Mejorar la información regional.** Contar con una serie larga y de fácil acceso del IPC del Cusco permitiría pronósticos más precisos para la región.
+
+## 8. Limitaciones
+
+- **Causalidad:** los modelos de la Unidad II son asociaciones de corte transversal, no efectos causales.
+- **Tamaño de muestra:** con unos 1 200 hogares por año, algunas diferencias no son significativas y no es posible inferir a nivel provincial.
+- **Cifra oficial 2025:** nuestra estimación (<<dd_display: %-4,1f scalar(s_pp2025)>> %) es menor que la oficial reportada (20,9 %), aunque esta cae dentro del intervalo de confianza.
+- **IPC de Lima como aproximación:** la inflación del Cusco puede diferir de la de Lima Metropolitana.
+- **Modelos univariados:** solo usan la historia de la serie; no incorporan política monetaria, petróleo ni clima. La búsqueda en grilla eligió valores en el borde de la grilla (α = 0,9 y γ = 0,6), por lo que el óptimo podría estar fuera de ella.
+
+## 9. Referencias
+
+- BCRP. Series estadísticas mensuales: Índice de precios Lima Metropolitana (serie PN38705PM). API de estadísticas del BCRP.
+- BCRP (2025). Reporte de Inflación, diciembre 2025: panorama actual y proyecciones macroeconómicas 2025–2027.
+- BCRP (2026). Reporte de Inflación, diciembre 2026, y notas informativas del programa monetario.
+- INEI. Encuesta Nacional de Hogares (ENAHO) 2019 y 2025, módulos 34 y 03. Portal de Microdatos.
+- INEI. Deflactores temporales y espaciales del gasto, base 2025.
+- Hyndman, R. J. y Athanasopoulos, G. (2021). *Forecasting: Principles and Practice* (3.ª ed.). OTexts.
+
+## Anexo: cómo reproducir este reporte
+
+1. Clonar o descargar el repositorio y colocar los microdatos del INEI en `datos_raw/` (ver `datos_raw/LEEME.md`).
+2. Abrir Stata 16, fijar la carpeta del proyecto como carpeta de trabajo (*Archivo > Cambiar directorio de trabajo*) y ejecutar `scripts/00_master.do`. Todas las rutas son relativas a esa carpeta; no hay que editar ningún script. Se requiere internet para los paquetes de SSC y la API del BCRP.
+3. El master corre los scripts 01 a 08 en orden; el último compila `reportes/informe_final.txt` y genera este archivo, `reportes/informe_final.html`, con las imágenes incrustadas.
+
+<details><summary>Código y resultados de Stata</summary>
+
+~~~~
+<<dd_do>>
+* Versión de Stata y fecha de compilación
+display "Stata " c(stata_version) " - compilado el " c(current_date) " a las " c(current_time)
+<</dd_do>>
+~~~~
+
+</details>
+
+</main>
+
+<footer>Reporte dinámico reproducible · Generado automáticamente con <code>dyndoc</code> desde <code>reportes/informe_final.txt</code> · UNSAAC, <<dd_display: c(current_date)>></footer>
+
+<script>
+(function () {
+  var lista = document.getElementById("lista-indice");
+  var hs = document.querySelectorAll("main h2");
+  for (var i = 0; i < hs.length; i++) {
+    var h = hs[i];
+    if (!h.id) { h.id = "sec" + (i + 1); }
+    var li = document.createElement("li");
+    var a = document.createElement("a");
+    a.href = "#" + h.id;
+    a.textContent = h.textContent.replace(/^\s*\d+\.\s*/, "");
+    li.appendChild(a);
+    lista.appendChild(li);
+  }
+})();
+function todos(abrir) {
+  var d = document.querySelectorAll("details");
+  for (var i = 0; i < d.length; i++) { d[i].open = abrir; }
+}
+window.addEventListener("beforeprint", function () { todos(true); });
+</script>
